@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: plans-figma-library-migration
+expected_outcome: |
+  An audit ordered by severity and a migration plan that builds tokens first, converts name-encoded states into variant properties, introduces the numbered page plan, and replaces the old instances in consuming files with care for their overrides.

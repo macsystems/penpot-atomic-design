@@ -4,14 +4,21 @@
 > components. Build tokens first and you edit one value.
 
 Tokens are Penpot's foundation layer and the reason a Penpot design system can be genuinely
-single-sourced. Penpot was the first design tool to implement the W3C Design Tokens
-Community Group format natively, so the token file is portable rather than a vendor export.
+single-sourced. Penpot implements the W3C Design Tokens Community Group (DTCG) format natively,
+so the token file is portable rather than a vendor export.
+
+## Contents
+
+Where tokens live · Token types · Sets · Themes · The three tiers · Naming tokens safely ·
+References and maths · Tokens vs. library colours and typographies · Applying a token ·
+Import and export · A starting token tree
 
 ## Where tokens live
 
 In the **Tokens tab** of the file — not on a page, not in a library asset. They apply to
-every page in the file, and they travel with the file when it is published as a shared
-library (consumers pull them in explicitly with *Import tokens*).
+every page in the file. A consuming file either copies them in with *Import tokens* or, from
+2.19 on, takes them from a connected library as its token source — see
+`references/08-libraries-and-publishing.md`.
 
 ## Token types
 
@@ -88,6 +95,15 @@ be themeable independently of the semantic layer — not as a mechanical third c
 value. A tier-3 token for every property of every component is a rename of tier 2, not an
 abstraction.
 
+## Naming tokens safely
+
+Token names are dot-paths, and Penpot builds a tree from them. Three segment names collide with
+the fields of a token itself: **`value`, `name` and `type`**. A token such as
+`button.label.type` makes Penpot read the group `button.label` as a token; the whole group is
+rejected with a name-collision error, and bindings into it store a reference but no value —
+including bindings to sibling tokens that do not contain the word. Choose another segment
+(`button.label.kind`) before the name spreads.
+
 ## References and maths
 
 Reference another token in curly braces:
@@ -133,6 +149,13 @@ component around one:
 - **Writing a raw fill or stroke afterwards removes the binding.** Bind last, or re-bind.
 - **A binding may not be readable in the same operation that created it.** It lands; it just
   reads back empty until the next read. Do not conclude it failed.
+- **A composite `typography` token and single text tokens exclude each other.** Binding a
+  font weight after a typography token replaces the typography binding. A role that needs a
+  bolder variant gets its own typography token.
+- **Editing a raw font, size or weight on a bound text in the UI removes the binding.** That is
+  the usual cause of "the link to the type style broke".
+- **A token value change updates the active page at once**; other pages catch up when they are
+  opened. Check a changed value on every page that uses it before calling the change done.
 
 ## Import and export
 

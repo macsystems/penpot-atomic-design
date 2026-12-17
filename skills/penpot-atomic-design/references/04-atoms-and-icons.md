@@ -3,6 +3,11 @@
 An atom is a UI element that cannot be usefully broken down further and still mean
 something: a button, an input, a checkbox, an avatar, a badge, a divider, an icon.
 
+## Contents
+
+Build icons first (contract, stroke vs. fill, importing SVG, icon plugins) · The button, done
+properly · The rest of the first atom set · Boolean axes
+
 ## Build icons first
 
 Icons are the most reused atom in any interface — buttons contain them, inputs contain them,
@@ -15,8 +20,14 @@ rebuild those components later.
   interface genuinely uses them. Mixed box sizes are the reason icon rows never align.
 - **A board, not a group.** The board *is* the box: it holds the size even when the glyph
   inside is 18 px wide, which is what makes optical alignment work.
-- **Artwork centred inside the box**, with consistent padding. An icon set where some
-  glyphs bleed to the edge and others float in the middle reads as sloppy at 16 px.
+- **Artwork centred inside the box, inside a live area.** Keep a uniform margin — Material's
+  keyline grid uses a 20×20 live area in a 24×24 box (2 px each side), scaling with the box.
+  An icon set where some glyphs bleed to the edge and others float in the middle reads as
+  sloppy at 16 px.
+- **Built to scale.** If the set is drawn at one size and used at others, let the artwork
+  follow the box: put the glyph group in a flex layout with fill sizing, or set its
+  constraints to scale. Scale constraints apply when resizing in the UI; a scripted resize
+  has been seen to ignore them, while the flex route holds either way.
 - **Colour comes from a token**, never a baked hex — bound to whichever property the glyph
   actually uses (see below).
 - **Name it `icon/<name>`**, lowercase, hyphenated: `icon/arrow-right`, `icon/chevron-down`.
@@ -33,7 +44,12 @@ different bindings, different token properties and different scaling behaviour.
 A second trap follows from the first: **resizing a shape does not scale its stroke width.**
 A 48 px icon scaled to 24 px keeps its original stroke, so it renders twice as heavy as its
 neighbours. Import or draw icons at their target size, or scale the numbers rather than
-applying a transform.
+applying a transform. Where one master size serves several display sizes, plan the stroke per
+size (stroke × target size ÷ master size) and set it on the copies.
+
+**Changing an icon's artwork after it is in use** is a structural change: new or replaced child
+shapes arrive in scaled-down copies at the master's size. Prefer editing the existing path in
+place over swapping children, and check a scaled copy afterwards.
 
 ### Importing SVG
 

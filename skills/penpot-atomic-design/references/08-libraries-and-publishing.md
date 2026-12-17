@@ -1,5 +1,10 @@
 # Libraries and publishing
 
+## Contents
+
+What a shared library is · Publishing · Consuming · How tokens reach consuming files ·
+Taking library updates · Splitting by size · Versioning · Multi-brand and multi-platform
+
 ## What a shared library is
 
 Any Penpot file can be published as a **shared library**. Its components, colours and
@@ -36,31 +41,56 @@ Two things to know:
   for a controlled migration; dangerous as an accident, because the file then looks fine and
   is no longer part of the system.
 
-## Tokens are imported, not linked
+## How tokens reach consuming files
 
-Design tokens do not flow automatically from a connected library. The Libraries dialog
-offers **Import tokens**, which *copies* sets and themes into the current file.
+Tokens travel on a different path from components, and there are two of them:
 
-The consequence matters: an imported token set is a snapshot. It does not update when the
-library changes. So:
+**Import (2.16+): a snapshot.** The Libraries dialog offers **Import tokens**, which *copies*
+sets and themes into the current file. An imported set does not update when the library
+changes, so import at a known point, record which version you took, and treat a re-import as a
+change worth reviewing rather than a silent sync.
 
-- Import tokens deliberately, at a known point.
-- Record which version was imported (a version label in the file is enough).
-- Re-import when the system publishes a token change, and treat it as a change worth
-  reviewing rather than a silent sync.
+**Token source (observed on 2.19+): a link.** A file can name a connected library as its token
+source and then reads that library's sets and themes instead of holding its own (plugin API:
+`penpot.library.tokensSource = connectedLibrary`). One token catalogue then serves every
+product file, which is what a split into library and product files needs. Check on your
+version how theme activation behaves per file before relying on it, and verify a theme switch
+by looking at the page: a switch made in the same scripted call as a page change has been seen
+to recolour only part of the page.
 
-If tokens must stay in lockstep across many files, the export/import JSON plus a repository
-is the more reliable path than manual re-imports.
+If tokens must also reach code, the exported DTCG JSON in a repository stays the reliable path
+for that side, whichever of the two you use inside Penpot.
 
-Two version notes: importing tokens *from a linked library* arrived in **2.16** — before
-that, distribution meant exporting and importing a file by hand. And genuine file sync for
-tokens is in development (**2.19**), which will turn this section's snapshot model into a
-linked one. Check the release notes before building a workflow around the copy semantics.
+## Taking library updates
+
+- **Updates are pulled through the banner** that appears in a consuming file when its library
+  changed. There is no plugin API for it (2.20).
+- **The banner takes every pending change at once**, including other people's. Look at what is
+  pending before accepting in a file you do not own.
+- **Accepting triggers a re-layout.** Screens whose stored render was stale can visibly jump.
+  Compare geometry before and after on important screens. What updates do and do not carry
+  into existing copies is in `references/11-changing-a-live-system.md`.
+
+## Splitting by size
+
+The system/product split pays off in performance too. A single file holding the library and
+every screen grows to the point where loading, saving and scripting slow down for everyone; the
+same content split into one library file and several product files (by product area or
+platform) loaded and saved several times faster in a measured case. Split when a file takes
+noticeably long to open, keep main components in the library file, and keep page names and
+component links intact while moving pages — a move by export/import of the file package keeps
+them, copy and paste does not.
 
 ## Versioning
 
 Penpot keeps file versions, and a label on a version is the closest thing to a release tag.
 Label before anything structural: a rename sweep, a variant migration, a token restructure.
+Scripted changes have no undo, so a labelled version is also the restore point for an agent
+session; confirm it appears in the version list before starting.
+
+Penpot's history lives inside the instance. For a history you can diff and keep independently,
+export the files on a schedule into a repository — design files only, never a database dump or
+an access token.
 
 For consumers, communicate changes in three buckets:
 
