@@ -90,7 +90,9 @@ const pages = penpotUtils.getPages().map(p => {
 
 const lib = penpot.library.local;
 // A variant group is listed as ONE entry; count its variants through the container.
-const variantCount = c => c.isVariant?.() ? c.variants.variantComponents().length : 1;
+// isVariant() is a type guard since 2.16.
+const variantCount = c => (c.isVariant?.() && c.variants)
+  ? c.variants.variantComponents().length : 1;
 
 return {
   pages,
@@ -218,6 +220,7 @@ return { id: container.id, name: container.name, props: container.variants.prope
 
 ```javascript
 const token = penpotUtils.findTokenByName('color.action.primary');
+const shapes = penpotUtils.findShapes(s => s.name === 'background', board);  // your selection
 const unbound = shapes.filter(s => s.tokens?.fill !== token.name);
 token.applyToShapes(unbound, ['fill']);   // one call for all shapes
 return { bound: unbound.length };          // verify in the NEXT call

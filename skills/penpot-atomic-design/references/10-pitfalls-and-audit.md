@@ -109,11 +109,11 @@ These are behaviours, not opinions. Each one has cost somebody an afternoon.
 | Binding a single text token after a typography token | Replaces the typography binding instead of overriding one property |
 | Re-applying a token the shape is already bound to | Can remove the binding, like a second click in the Tokens panel |
 | Binding a typography token whose font is not loaded yet | Bindings fail silently until the font has been used once |
-| Changing a token value | Only the open page updates at once; other pages catch up when opened |
-| Adding flex to a board with children | Visual order reverses; full-size backgrounds end up on top |
+| Changing a token value by script | Only the open page updates at once; other pages may need opening and re-binding |
+| Adding flex by script to a board with children | Visual order reverses; full-size backgrounds end up on top |
 | Text with fixed sizing inside a flex layout | Copies with longer text wrap or sit off-centre |
 | Converting a used main component to grid | Existing copies lose their cell placement |
-| Switching a variant or swapping a component on a copy | Size, name and text/icon overrides of the copy are reset |
+| Switching a variant or swapping a component by script | Size, name and text/icon overrides of the copy were reset |
 | Accepting the library update banner | Takes every pending change, not only yours, and re-lays out screens |
 | A token and partial opacity on the same fill and stroke | Not expressible; use shape opacity or two shapes |
 | Counting usage from an exported file | Exports may not carry component references; count instances in the live files |

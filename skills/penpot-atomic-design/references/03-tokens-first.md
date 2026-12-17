@@ -154,8 +154,9 @@ component around one:
   bolder variant gets its own typography token.
 - **Editing a raw font, size or weight on a bound text in the UI removes the binding.** That is
   the usual cause of "the link to the type style broke".
-- **A token value change updates the active page at once**; other pages catch up when they are
-  opened. Check a changed value on every page that uses it before calling the change done.
+- **A scripted token value change updates the active page at once**; on other pages, stale
+  shapes were seen to need the page opened and the token re-bound. Check a changed value on
+  every page that uses it before calling the change done.
 
 ## Import and export
 

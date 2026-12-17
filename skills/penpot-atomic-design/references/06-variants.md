@@ -116,9 +116,10 @@ useful escape hatch when a variant turns out to be its own component.
   only when layers match by name, type and hierarchy level.
 - **The library lists a variant group as one entry.** Counting components through the Assets
   list or `library.components` undercounts; count the variants inside the container.
-- **Switching a variant on a copy is lossy**: the copy's own size and name reset to the
-  variant's, and text overrides may not carry over. Check size and text after a switch —
-  details in `references/11-changing-a-live-system.md`.
+- **A scripted variant switch is lossy**: through the plugin API, the copy's own size and name
+  reset to the variant's, and text overrides did not always carry over, even with matching
+  layers. Check size and text after a switch — details in
+  `references/11-changing-a-live-system.md`.
 
 ## Migrating from name-encoded states
 

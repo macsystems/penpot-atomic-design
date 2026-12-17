@@ -3,6 +3,11 @@
 > A component without documentation is a liability. Someone will misuse it within a week,
 > and the misuse will ship.
 
+## Contents
+
+Annotations · Documentation boards · The Foundations page as living documentation · Handoff ·
+Deprecation
+
 ## Annotations: the cheapest win in the whole system
 
 Every main component can carry an **annotation**. It shows on every copy of that component

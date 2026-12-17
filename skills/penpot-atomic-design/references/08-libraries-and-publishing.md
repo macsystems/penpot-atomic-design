@@ -77,9 +77,10 @@ The system/product split pays off in performance too. A single file holding the 
 every screen grows to the point where loading, saving and scripting slow down for everyone; the
 same content split into one library file and several product files (by product area or
 platform) loaded and saved several times faster in a measured case. Split when a file takes
-noticeably long to open, keep main components in the library file, and keep page names and
-component links intact while moving pages — a move by export/import of the file package keeps
-them, copy and paste does not.
+noticeably long to open, and keep main components in the library file. Move pages in a way
+that keeps component links: in the measured case, pages were moved as a scripted file-package
+import of the selected pages, which kept shape ids and library references. Check links after
+any other route before deleting the source pages.
 
 ## Versioning
 

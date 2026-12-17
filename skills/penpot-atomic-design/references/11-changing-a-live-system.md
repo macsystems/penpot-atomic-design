@@ -3,7 +3,9 @@
 A design system is cheap to change before its components are used and expensive afterwards.
 This chapter covers what a change to a main component does to the copies that already exist —
 in the same file and in every file that consumes the library. Behaviour here was observed on
-self-hosted Penpot 2.18–2.20, through the UI and the plugin API; re-check it after an upgrade.
+self-hosted Penpot 2.18–2.20, mostly while changing components through the plugin API (MCP);
+the update banner was observed in the UI. Re-check a row after an upgrade, and expect the UI
+to cover some of these cases more gracefully than a script does.
 
 ## Contents
 
@@ -32,12 +34,12 @@ every later structural change as a migration with a plan, not as an edit.
 | Change to the main component | What existing copies do |
 | --- | --- |
 | Value change (fill, token, radius, text style) | Follow, unless the copy overrides that property |
-| Token *value* edited in the Tokens tab | Shapes on the active page update at once; other pages update when they are opened |
+| Token *value* changed by script | Shapes on the active page update at once; on other pages stale shapes may need opening the page and re-binding |
 | Board resized | Copies without their own size follow; copies with a size override keep it — note their sizes first |
 | Child added | Arrives in copies, but at the main's scale: a scaled-down copy shows the new child too large |
 | Child removed | Flex copies can fall back to the main's geometry, overrides such as padding survive |
 | Children moved into a new sub-board | Copies lose the overrides on those children (text, visibility) and any prototype interactions attached to them |
-| Flex layout added to a board that already has children | Visual order comes out reversed (it follows the layer order); full-size background shapes end up above the content |
+| Flex layout added by script to a board that already has children | Visual order comes out reversed (it follows the layer order); full-size background shapes end up above the content |
 | Board converted to grid | Existing copies get the grid without cell placement; fresh instances lay out correctly |
 | Sizing rule of a child changed (fixed → fill) | Copies take the rule but keep the old geometry until something triggers a re-layout |
 
@@ -82,12 +84,13 @@ width, children at old coordinates.
 
 ## 5. Switching variants and swapping components
 
-Both operations replace the copy's content with another component's, and both are lossy:
+Both operations replace the copy's content with another component's. Done by script
+(`switchVariant`, `swapComponent`), both were observed to be lossy:
 
-| Operation | What is lost |
+| Operation | What was lost |
 | --- | --- |
-| Switch variant | The copy's own size and name reset to the variant's; text overrides may not carry over; it can fail on copies nested inside other copies |
-| Swap component | Text and icon overrides of the swapped copy; the new copy arrives at the target component's original size |
+| Switch variant | The copy's own size and name reset to the variant's; text overrides did not always carry over; it failed on copies nested inside other copies |
+| Swap component | Text and icon overrides of the swapped copy; the new copy arrived at the target component's original size |
 
 Re-apply what was lost afterwards, and do not swap the same copy twice in a row — the second
 swap can distort nested content. Overrides survive a switch best when layers match by name,

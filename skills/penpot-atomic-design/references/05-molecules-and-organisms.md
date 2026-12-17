@@ -83,8 +83,8 @@ Choose before the component has copies. Converting a main component that is alre
 to a grid leaves existing copies without cell placement; only fresh instances lay out
 correctly.
 
-**Add the layout first, then the children.** Adding flex to a board that already has children
-orders them by layer order, which usually reverses what you see, and puts full-size background
+**Add the layout first, then the children.** Adding flex by script to a board that already
+has children orders them by layer order, which usually reverses what you see, and puts full-size background
 shapes on top of the content.
 
 ## Nesting depth
