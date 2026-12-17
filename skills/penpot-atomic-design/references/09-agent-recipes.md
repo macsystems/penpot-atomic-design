@@ -1,43 +1,86 @@
 # Agent recipes
 
 Recipes for building and auditing an atomic structure through the Penpot MCP server. They
-assume a connected MCP session and a file that is open in the browser — the plugin acts on
-the **focused page of the active tab**, and nowhere else.
+assume a connected session: `penpot:execute_code` runs plugin-API JavaScript in the file that
+is open in the browser, on the **focused page of the active tab**, and nowhere else.
 
-Read this together with the general MCP rules; this file only covers what is specific to
-building a design system.
+This file covers what is specific to building a design system. Behaviour notes were observed on
+self-hosted Penpot 2.18–2.20; re-probe one on your instance before you build a workaround on it,
+because Penpot fixes plugin-API bugs in patch releases.
 
-## The loop
+## Contents
+
+1. Operating conditions
+2. The loop
+3. Recipe: inventory an existing file
+4. Recipe: build the token foundation
+5. Recipe: library colours from tokens
+6. Recipe: register a component
+7. Recipe: build a variant container
+8. Recipe: bind tokens to shapes
+9. Recipe: audit for unbound values
+10. Recipe: read review comments
+11. Working rules for the agent
+12. What agents should not do unsupervised
+
+## 1. Operating conditions
+
+Most "the API is broken" moments are one of these:
+
+- **The tab must be visible.** The plugin runs in the browser tab. A background tab, a minimised
+  window, a sleeping display or browser energy saving throttles it; calls then time out or the
+  bridge reports the tab as suspended. Ask the user to bring the tab to the front, then read
+  state before doing anything else.
+- **One plugin connection per user.** A second open tab or a second agent session competes for
+  it, and commands can land in the wrong instance. Keep one Penpot tab connected.
+- **Writes only apply to the active page**, and the user can change the active page at any
+  moment. Guard every write batch (see the loop).
+- **Plugin storage is per connection.** Helpers kept in `storage` disappear after a tab reload
+  or a file switch; define them again rather than assuming they exist.
+- **Large files are slow files.** Response time grows with page size; a file that holds the
+  system *and* all screens is slower to load, save and script than the same content split into
+  a library file and product files (`08`).
+
+## 2. The loop
 
 ```
-READ    → inventory pages, assets, tokens. Never write into a file you have not read.
+READ    → inventory pages, assets, tokens. Do not write into a file you have not read.
 PLAN    → state what will be created, in what order, before creating it.
 WRITE   → small batches, one logical unit each.
-VERIFY  → structural read after every batch. Not an export — a read.
+VERIFY  → structural read in a LATER call. Not an export — a read.
 ```
 
-**Batch size.** Roughly 5–10 shape operations per call, fewer once a page is busy: response
-time grows with page size, and batches that were instant on an empty page take 30–45 s on a
-page with a dozen screens. Oversized batches fail by timing out, which is the worst failure
-mode because it leaves partial state with no error.
+**Batch size.** Roughly 5–10 shape operations per call, fewer once a page is busy: batches that
+were instant on an empty page take 30–45 s on a page with a dozen screens. Oversized batches
+fail by timing out, which is the worst failure mode because the work usually completes anyway.
 
-**Page switching is its own call.** Open the page in one call; write in the next. Then guard
-every write batch:
+**Page switching is its own call.** `penpot.openPage(page)` takes effect after the call returns;
+writes made in the same call are discarded silently. Open the page in one call; write in the
+next, behind a guard:
 
 ```javascript
 if (penpot.currentPage.name !== '02 Atoms') throw new Error('wrong page');
 ```
 
-That guard is not paranoia — the user can click another page at any moment, and writes only
-apply to the active page.
+**After any failure, read before retrying.** Neither an exception nor a timeout tells you what
+happened: a call that throws midway can leave the shapes it created before the throw, and a
+call that times out has usually finished. Retrying blindly creates a duplicate board with the
+same name, and the next find-by-name picks the wrong one. Read the page, remove leftovers,
+then retry.
 
-**After a failure, read before retrying.** An exception rolls the whole call back; a timeout
-usually does not, and the work is often already done. Retrying blindly after a timeout
-creates a duplicate board with the same name, and the next `find by name` picks the wrong one.
+**Verify in a later call.** Some writes read back stale in the call that made them (token
+bindings, positions inside flex boards), and proxies accept any property assignment without
+complaint — `component.annotation = '…'` reads back in the same call even though nothing was
+saved. A read in the next call is the only proof.
 
-## Recipe: inventory an existing file
+**Look shapes up by id on the current page.** `penpot.currentPage.getShapeById(id)` is fast;
+helpers that search every page (`penpotUtils.findShapeById`) are slow enough that a loop over
+a few hundred ids stalls the plugin. Compare shapes by `id`, never by object identity — every
+access returns a new proxy, so `a === b` and `children.indexOf(shape)` fail.
 
-Run this before proposing any change. It answers "what is already here" in one call.
+## 3. Recipe: inventory an existing file
+
+Run this before proposing any change.
 
 ```javascript
 const pages = penpotUtils.getPages().map(p => {
@@ -46,12 +89,16 @@ const pages = penpotUtils.getPages().map(p => {
 });
 
 const lib = penpot.library.local;
-const comps = lib.components.map(c => c.name);
+// A variant group is listed as ONE entry; count its variants through the container.
+// isVariant() is a type guard since 2.16.
+const variantCount = c => (c.isVariant?.() && c.variants)
+  ? c.variants.variantComponents().length : 1;
 
 return {
   pages,
-  componentCount: comps.length,
-  componentPaths: [...new Set(comps.map(n => n.split('/')[0]))].sort(),
+  componentEntries: lib.components.length,
+  componentsInclVariants: lib.components.reduce((n, c) => n + variantCount(c), 0),
+  componentPaths: [...new Set(lib.components.map(c => (c.path || c.name).split('/')[0].trim()))].sort(),
   colorCount: lib.colors.length,
   typographyCount: lib.typographies.length,
   tokenSets: lib.tokens.sets.map(s => ({ name: s.name, active: s.active, tokens: s.tokens.length })),
@@ -59,10 +106,10 @@ return {
 };
 ```
 
-`penpotUtils.tokenOverview()` gives the same picture for tokens alone, grouped by set and
-type.
+`penpotUtils.tokenOverview()` gives the same picture for tokens alone, grouped by set and type.
+On a large file, inventory page by page rather than in one call.
 
-## Recipe: build the token foundation
+## 4. Recipe: build the token foundation
 
 Idempotent helpers, because calls get retried:
 
@@ -99,37 +146,42 @@ ensureTheme('Mode', 'Light', [base, light]);
 return { sets: cat.sets.map(s => ({ name: s.name, active: s.active, n: s.tokens.length })) };
 ```
 
-Two things that look like bugs and are not:
+Things that look like bugs and are not:
 
-- **A reference resolves to nothing while its source set is inactive.** Activate the set and
-  it resolves. Newly created sets start inactive.
-- **`addToken` takes one object**, not three positional arguments. Called positionally it
-  fails quietly: no token, no exception.
+- **A reference resolves to nothing while its source set is inactive.** Newly created sets
+  start inactive. Toggling a set directly deactivates all themes (the UI shows "Custom").
+- **The creation calls take one object**: `addToken({ type, name, value })`, `addSet({ name })`,
+  `addTheme({ group, name })`. Called positionally, older versions failed quietly.
+- **A token group silently stops resolving** when any token name contains a path segment
+  `value`, `name` or `type` (`button.label.type`). Penpot reads the group as a token and
+  rejects it; bindings into it store nothing. Rename (`token.name` is writable).
 
 Keep to ~15 tokens per call.
 
-## Recipe: library colours from tokens
+## 5. Recipe: library colours from tokens
 
-The Assets panel needs library colours; the tokens hold the truth. Derive one from the other
-rather than typing values twice:
+The Assets panel needs library colours; the tokens hold the truth. Derive one from the other:
 
 ```javascript
 const lib = penpot.library.local;
-const ensureColor = (name, hex) => {
-  const found = lib.colors.find(c => [c.path, c.name].filter(Boolean).join('/') === name);
+const norm = s => (s || '').split('/').map(p => p.trim()).filter(Boolean).join('/');
+const ensureColor = (fullName, hex) => {
+  const found = lib.colors.find(c => norm([c.path, c.name].join('/')) === norm(fullName));
   if (found) return found;
   const c = lib.createColor();
-  c.name = name;          // 'brand/navy' — path is derived from the slashes
+  c.name = fullName;          // 'brand/navy' — path is derived from the slashes
   c.color = hex;
   return c;
 };
 ```
 
-Note the lookup: a library colour stores only the **last** path segment in `name`, with the
-rest in `path`. Matching on `name` alone creates duplicates on every run. Hex also reads back
-lowercase, so compare case-insensitively.
+A library colour stores only the **last** path segment in `name`, the rest in `path` (read back
+with spaces around the slash). Matching on `name` alone creates duplicates on every run. Hex
+reads back lowercase; compare case-insensitively. For typographies, set the font with
+`typography.setFont(font, variant)` rather than assigning `fontFamily`, or the stored font id
+drifts from the visible family.
 
-## Recipe: register a component
+## 6. Recipe: register a component
 
 ```javascript
 const shape = penpotUtils.findShape(s => s.name === 'button-primary-draft');
@@ -138,11 +190,11 @@ comp.path = 'button';     // set path and name SEPARATELY
 comp.name = 'primary';
 ```
 
-Setting `comp.name = 'button/primary'` **appends** to the existing path — run it twice and
-the path grows to `button/button/primary`. Registering also prepends the path to the source
-shape's name, so rename the shape afterwards if it matters.
+Setting `comp.name = 'button/primary'` **appends** to the existing path — run it twice and the
+path grows to `button/button/primary`. Registering also derives the path from a slash in the
+source shape's name and prepends the path to it; rename the shape afterwards if it matters.
 
-## Recipe: build a variant container
+## 7. Recipe: build a variant container
 
 ```javascript
 const [def, hov, dis] = ['btn-default', 'btn-hover', 'btn-disabled']
@@ -154,35 +206,54 @@ const container = penpotUtils.createVariantContainer([
   { shape: dis, properties: { State: 'disabled' } },
 ]);
 container.name = 'button/primary';
-return { name: container.name, props: container.variants.properties };
+return { id: container.id, name: container.name, props: container.variants.properties };
 ```
 
-Rename the **container**, not the variant components inside it: renaming children can
-deregister them from the library listing — they stay on canvas and disappear from Assets.
+- The variants land **on top of each other**; arrange them (or give the container a flex
+  layout) in the next call.
+- Rename the **container**, not the variant components inside it: renaming children can
+  deregister them from the library listing — they stay on canvas and disappear from Assets.
+- Adding a variant later: `variantComponent.addVariant()` duplicates cleanly but grows the
+  container; resize it to its content afterwards.
 
-## Recipe: bind a token to a shape
+## 8. Recipe: bind tokens to shapes
 
 ```javascript
 const token = penpotUtils.findTokenByName('color.action.primary');
-token.applyToShapes([shape], ['fill']);
+const shapes = penpotUtils.findShapes(s => s.name === 'background', board);  // your selection
+const unbound = shapes.filter(s => s.tokens?.fill !== token.name);
+token.applyToShapes(unbound, ['fill']);   // one call for all shapes
+return { bound: unbound.length };          // verify in the NEXT call
 ```
 
-Three behaviours to design around:
+- **Guard before applying.** Applying a token to a shape that already carries the same binding
+  is not reliably a no-op — it has been observed to remove the binding, like a second click in
+  the Tokens panel. Filter first, as above.
+- **Bind in one `applyToShapes` call per token**, not one call per shape, and keep to roughly
+  75 bindings per `execute_code` call. Every application makes the editor recompute; hundreds
+  in one call stall the tab.
+- **Binding sets the fill or stroke to full opacity.** Partial transparency belongs on
+  `shape.opacity`. A shape whose fill and stroke need *different* alpha cannot be expressed
+  with bindings — use two shapes.
+- **Writing `shape.fills`/`shape.strokes` afterwards removes the binding.** Bind last, and
+  re-bind after any later fill or stroke edit.
+- **A composite `typography` token and single text tokens exclude each other.** Binding
+  `fontWeight` after `typography` replaces the typography binding. There is no "role plus a
+  weight override"; make a second typography token.
+- **Load a font before binding a token that uses it.** If a typography token names a font the
+  browser has not loaded yet, bindings fail silently — even unrelated ones. Apply the font to a
+  throwaway text first, wait a few seconds, remove it, then bind.
+- **Bindings on a main component propagate to its copies** on other pages; do not bind the
+  copies separately.
 
-- The binding may read back empty **in the same call** and be correct in the next one. Verify
-  in a later call before concluding anything.
-- Binding sets the fill or stroke to full opacity. Partial transparency belongs on
-  `shape.opacity`.
-- Writing `shape.fills = [...]` afterwards removes the binding. Bind last.
-
-## Recipe: audit for hardcoded values
+## 9. Recipe: audit for unbound values
 
 The check that tells you whether the system is real:
 
 ```javascript
-const shapes = penpotUtils.findShapes(() => true, penpot.root);
+const shapes = penpotUtils.findShapes(() => true, penpot.currentPage.root);
 const offenders = shapes
-  .filter(s => s.fills?.length && !Object.keys(s.tokens || {}).length)
+  .filter(s => s.fills?.length && !s.tokens?.fill)
   .map(s => ({ name: s.name, type: s.type, fill: s.fills[0]?.fillColor }))
   .filter(o => o.fill);
 
@@ -191,37 +262,72 @@ return { total: shapes.length, unbound: offenders.length, sample: offenders.slic
 
 Variations worth running on a component page:
 
+- **Spacing without tokens**: boards with a layout whose gap or padding has no token
+  (`s.tokens` lacks `rowGap`/`columnGap`/`paddingLeft` …). Split the result into values that sit
+  on the spacing scale (bind them — no geometry changes) and values that do not (a decision:
+  new token, or a deliberate exception).
+- **Text that will not reflow**: text children of flex boards with fixed horizontal sizing
+  (`s.type === 'text' && s.layoutChild?.horizontalSizing === 'fix'`). They break in copies
+  with longer text.
+- **Absolute children**: `s.layoutChild?.absolute`. Overlays and full-size backgrounds are fine;
+  anything else has left the layout flow, often by accident.
+- **Spacer rectangles**: invisible or transparent rectangles inside flex boards.
 - **Unnamed layers**: `s.name.match(/^(Rectangle|Board|Group|Path|Ellipse)\s*\d*$/i)`
-- **Depth**: walk `shapeStructure(board, 6)` and flag anything past four levels
-- **Naming**: component names that do not match `^[a-z0-9-]+(\/[a-z0-9-]+)*$`
-- **Containment**: `penpotUtils.analyzeDescendants(board, (root, s) =>
-  !penpotUtils.isContainedIn(s, root) ? 'outside-bounds' : null)`
+- **Depth**: walk `shapeStructure(board, 6)` and flag anything past four levels.
+- **Naming**: component names that do not match `^[a-z0-9-]+(\/[a-z0-9-]+)*$` after trimming
+  the spaces Penpot adds around `/`.
 
-## A prompt preamble that works
+On a large page, scope the search to one board at a time; a page-wide search can exceed the
+call timeout.
 
+## 10. Recipe: read review comments
+
+Reviewers often leave change requests as comments on the canvas. Reading them is safe;
+acting on them is the user's decision.
+
+```javascript
+const threads = await penpot.currentPage.findCommentThreads({ onlyYours: false, showResolved: false });
+const mine = threads.filter(t => t.board);   // the call can return threads from every page
+return Promise.all(mine.map(async t => ({
+  board: t.board.name, position: t.position,
+  comments: (await t.findComments()).map(c => c.content),
+})));
 ```
-ROLE: senior design systems designer. Penpot plugin API, WCAG AA, token-driven systems.
-SOURCE: this Penpot file only. NO_GUESSING. IF_MISSING: report as TODO.
-RULES:
-  - read before write; verify structurally after every batch
-  - max ~8 shape ops per call; never switch page and write in the same call
-  - guard every write with a currentPage check
-  - idempotent helpers only (ensureSet / addToken / ensureColor / ensureComponent)
-  - never invent colours, fonts or font weights not present in the file
-  - never detach a component copy
-  - names: lowercase category/component; variant axes are properties, not names
-OUTPUT: structured data, stable ordering, no narration.
-```
 
-## What agents should not do unsupervised
+Map a thread to its element by hit-testing `position` against the shapes on that page and
+taking the smallest match.
 
-- **Delete anything.** Removal is unreliable across calls and a deleted main component
-  breaks every copy. Propose; let a human confirm.
+## 11. Working rules for the agent
+
+Give a session these rules up front. Each one prevents a specific failure described above.
+
+- Read before writing, and verify every batch with a structural read in the next call —
+  writes can report success without landing.
+- Keep to about eight shape operations per call, and never switch page and write in the same
+  call — the write is discarded.
+- Guard every write with a current-page check — the user can switch pages at any time.
+- Use idempotent helpers (`ensureSet`, `addToken`, `ensureColor`) — calls get retried.
+- Do not invent colours, fonts or weights that are not in the file — an invented value is a
+  raw value with no token behind it.
+- Do not detach a component copy — the link to the main is the system.
+- Name components lowercase `category/component`; variant axes are properties, not names.
+- Return structured data in a stable order, without narration — it is easier to compare
+  between runs.
+
+## 12. What agents should not do unsupervised
+
+- **Delete anything.** A deleted main component breaks every copy in every connected file.
+  Count usage first (`11`), propose, let a human confirm.
 - **Bulk rename published assets.** Renames ripple into every consuming file.
-- **Restructure pages.** Shapes cannot be moved between pages; the rebuild path
-  (instantiate → detach → re-register) loses history and must be a deliberate decision.
-- **Trust an export as verification.** Export is best-effort and fails for unrelated
-  reasons. Verify by reading structure.
+- **Restructure main components that already have copies.** See `11`; it needs a plan.
+- **Restructure pages.** Shapes cannot be moved between pages; the rebuild path (instantiate →
+  detach → re-register on the target page) creates new components and loses history.
+- **Accept library updates in a consuming file.** The update takes all pending changes, not
+  only the agent's.
+- **Trust an export as verification.** Export is best-effort, fails for unrelated reasons and
+  can omit gradients in PNG. Verify by reading structure.
+- **Write component annotations without checking.** On 2.18.5 the plugin API accepted the
+  assignment and saved nothing; verify in a later call or ask the user to write it in the UI.
 
 ## Sources
 

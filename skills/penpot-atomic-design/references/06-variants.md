@@ -3,6 +3,12 @@
 Variants are the biggest structural difference between a Penpot design system built today
 and one built before 2.10 — or one ported from a tool with a different component model.
 
+## Contents
+
+The model · Creating them · Naming properties and values · What Penpot does not have ·
+Keeping the matrix honest · When it is not a variant · Pulling a variant back out ·
+Practical cautions · Migrating from name-encoded states
+
 ## The model
 
 - A **variant container** is a board that physically holds every variant of one component,
@@ -101,13 +107,19 @@ Dragging a variant out of its container (or cut and paste outside it) turns it b
 independent component; its new name combines the original name with its property values. A
 useful escape hatch when a variant turns out to be its own component.
 
-## Two practical cautions
+## Practical cautions
 
 - **Rename the container, not its children.** Renaming variant components from inside the
   container can deregister them from the library listing — they stay on the canvas and
   vanish from the Assets panel, which reads as data loss and is not.
 - **Consistent layer names across variants are load-bearing.** Overrides survive a switch
   only when layers match by name, type and hierarchy level.
+- **The library lists a variant group as one entry.** Counting components through the Assets
+  list or `library.components` undercounts; count the variants inside the container.
+- **A scripted variant switch is lossy**: through the plugin API, the copy's own size and name
+  reset to the variant's, and text overrides did not always carry over, even with matching
+  layers. Check size and text after a switch — details in
+  `references/11-changing-a-live-system.md`.
 
 ## Migrating from name-encoded states
 
@@ -120,7 +132,9 @@ If a file already contains `button/primary/default`, `button/primary/hover`,
 4. Rename the container to `button/primary`.
 5. Repeat per type, then consider whether `Type` should become a second axis on one
    container rather than one container per type.
-6. Replace old instances on screens; they do not migrate themselves.
+6. Replace old instances on screens; they do not migrate themselves. Record each old
+   instance's text and size first — swapping a copy for another component discards its text
+   and icon overrides.
 
 Step 6 is the one that gets skipped, and it is the one that matters — until screens use the
 variant component, both versions are live and the library reports a coverage it does not have.

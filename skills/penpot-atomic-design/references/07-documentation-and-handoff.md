@@ -3,13 +3,20 @@
 > A component without documentation is a liability. Someone will misuse it within a week,
 > and the misuse will ship.
 
+## Contents
+
+Annotations · Documentation boards · The Foundations page as living documentation · Handoff ·
+Deprecation
+
 ## Annotations: the cheapest win in the whole system
 
 Every main component can carry an **annotation**. It shows on every copy of that component
 and in the **Inspect** tab, which means a developer reading the design sees it without
 asking anyone. Use it on every component.
 
-Three to five lines, in this order:
+Three to five lines, in this order — and within **300 characters**, the length Penpot
+accepts for an annotation (observed on 2.19). That limit is a feature: it forces the one rule
+that matters.
 
 ```
 What it is        One sentence. "Primary call to action. One per view."
@@ -20,6 +27,16 @@ Accessibility     Keyboard behaviour, focus order, required label, contrast stat
 
 Writing this once prevents most component misuse, because misuse is nearly always a guess
 made by someone who had no way to check.
+
+**Writing annotations through an agent:** on 2.18.5 the plugin API accepted an assignment to a
+component's annotation, read it back in the same call, and saved nothing. Check in a later call
+whether the text persisted on your version. If it did not, have the agent prepare the texts and
+paste them in the UI, or put them on the documentation board until they can be moved.
+
+**Machine-readable contracts** (which tokens a component expects, which code component it maps
+to) can live in shared plugin data on the main component. It is invisible to people, copied
+into an instance only when the instance is created, and cleared on a variant switch — so read
+it from the main component, never from copies.
 
 ## Documentation boards
 
@@ -74,6 +91,11 @@ spacing and exports. Some of what makes it useful is set during design:
 4. **Use names developers can map.** If Inspect says `button/primary` and the codebase says
    `btn-primary`, nobody has to ask a question.
 5. **Set export settings** on the boards that need assets, at the scales the platforms use.
+6. **Decide which side wins a conflict.** When design and code disagree on a value, the team
+   needs a rule per kind of value — for example: new design decisions start in Penpot, while a
+   measured value already shipped in code is pulled back into the token. Record every
+   remaining difference as a tracked issue rather than as a note on the canvas, where it is
+   invisible to developers.
 
 ## Deprecation
 
@@ -88,8 +110,10 @@ how a product quietly ends up with two of everything for a year.
    copy in every connected file.
 4. **Tell the team**, with the replacement named. A deprecation nobody reads is a rename
    with extra steps.
-5. **Remove only after** the instances are gone. Check by searching for copies before you
-   touch anything.
+5. **Remove only after** the instances are gone. Count copies in **every** file that consumes
+   the library, by the component they point at — not by layer name, and not by searching an
+   exported file, which may not carry component references. The counting rules are in
+   `references/11-changing-a-live-system.md`.
 
 ## Sources
 

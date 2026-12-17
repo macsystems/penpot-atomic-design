@@ -1,18 +1,52 @@
 ---
 name: penpot-atomic-design
-description: Structure a Penpot file as a real design system using Atomic Design — token sets and themes, page layout, naming, components, variants, shared libraries, annotations and handoff. Use when organising or auditing a Penpot file, deciding where a component belongs, naming assets, building a token hierarchy, turning loose boards into a library, or driving any of that through the Penpot MCP server. Also use when porting a Figma-shaped design system into Penpot, because the two tools disagree on more than vocabulary.
+description: Structures a Penpot file as a working design system using Atomic Design — token sets and themes, page plan, naming, components, variants, shared libraries, annotations and handoff — and knows the Penpot behaviours that quietly turn a system back into a pile of boards. Use it whenever someone organises, audits, cleans up or migrates a Penpot file; asks where a component belongs or what to call it; builds a token hierarchy, light/dark themes or a type scale; turns loose boards into a library; splits a design-system file from product files; or changes any of this through the Penpot MCP server, even if they never say "atomic design". Also use it when porting a Figma-shaped system into Penpot, because the two tools differ in more than vocabulary. For MCP connection setup or design-to-code export on their own, a general Penpot MCP skill fits better.
 ---
 
 # Atomic Design in Penpot
 
 Atomic Design gives you a vocabulary for *what* to build. This skill covers *where it goes*
-in Penpot and *what Penpot does differently* — because a file that was organised with Figma
-habits will fight you in three specific places, listed below.
+in Penpot and *what Penpot does differently* — a file organised with Figma habits fights you
+in three specific places, listed below.
+
+## How to use this skill
+
+Identify the task, then follow its path. Each path names the references to load; do not load
+the others.
+
+| Task | Path |
+| --- | --- |
+| **Build a new system** | Build order below → `03` tokens → `01` pages → `04` atoms → `05` → `06` → `07`. Use the build checklist. |
+| **Audit an existing file** | Inventory first (`09`, recipe "inventory"), then the checklist in `10`. Report by section, worst first. |
+| **Migrate or restructure** (Figma import, name-encoded states, page split) | `06` migration, then `11` before touching any main component that already has copies. |
+| **Answer a single question** | The "Which reference to read" table at the end. |
+| **Any write through MCP** | `09` before the first call, and `11` before any structural edit. |
+
+For a build or a migration, copy this checklist into your working notes and tick it off; each
+step only references the steps above it:
+
+```
+- [ ] 1 Token sets + themes          (03)  values exist only here
+- [ ] 2 Library colours/typographies (03)  derived from tokens
+- [ ] 3 Icons                        (04)  one box size, colour bound
+- [ ] 4 Atoms                        (04)  flex, tokens, variants as properties
+- [ ] 5 Molecules                    (05)  instances of atoms, never detached
+- [ ] 6 Organisms                    (05)  layout only, no restyling
+- [ ] 7 Templates, then screens      (01)
+- [ ] 8 Annotations + Foundations page (07)
+- [ ] 9 Audit                        (10)  fix, re-run, repeat until a section passes
+```
+
+Close every write with a structural read-back (counts, bindings, names) in a *later* call —
+Penpot reports success for writes that did not land, and some state only becomes readable
+one call later.
 
 ## Version baseline
 
-Verified against **Penpot 2.18** (September 2026). Two capabilities decide how a system is
-organised — tokens and variants — and both arrived recently, in stages:
+The design-system guidance was verified against **Penpot 2.18**. Agent-side behaviour notes in
+`09`–`11` were observed on self-hosted **2.18–2.20** and carry their version where it matters.
+Two capabilities decide how a system is organised — tokens and variants — and both arrived in
+stages:
 
 | Capability | Since | Why it matters here |
 | --- | --- | --- |
@@ -21,36 +55,34 @@ organised — tokens and variants — and both arrived recently, in stages:
 | Component variants (property axes, variant container) | 2.10 | The third segment of a component name is now a *property*, not a name |
 | Shadow tokens | 2.13 | Elevation joins the token layer |
 | Import tokens from a linked library | 2.16 | Token distribution stops being a manual file copy |
+| A file can take its tokens *from* a connected library | 2.19 (observed) | One token source for many files instead of snapshots |
 
 Anything older than 2.10 needs the migration note in `references/06-variants.md`. On a
-self-hosted instance, check the version before promising a token type: the set was filled in
-over several releases.
+self-hosted instance, check the version before promising a token type.
 
 ## The three things Penpot does not do like Figma
 
-Read these before applying any Atomic Design guide written for another tool.
-
 **1. Tokens are file-wide, not a page.** Token sets, themes and values live in the file's
-Tokens tab, not on a canvas. A "Foundations" page in Penpot is therefore a *rendered view*
-of the token system for humans to look at — never its storage. Swatch rectangles painted on
-a page are a drawing, not a foundation; nothing binds to them.
+Tokens tab, not on a canvas. A "Foundations" page is a *rendered view* of the token system for
+humans — never its storage. Swatch rectangles painted on a page are a drawing; nothing binds
+to them.
 
-**2. A main component is a real shape on a real page.** It is not an invisible published
-record. Delete the page and the components go with it. Page structure is therefore load
-bearing, which is also why deprecated work gets *moved* to an archive page rather than
-deleted, and why main instances for one level all belong on that level's page.
+**2. A main component is a real shape on a real page.** Delete the page and the components go
+with it. Page structure is therefore load bearing, which is why deprecated work gets *moved*
+to an archive page rather than deleted, and why main instances for one level all belong on
+that level's page.
 
-**3. Variants are a construct, not a naming convention.** `Button / Primary / Hover` as a
-name produced a flat list of three-deep folders. In Penpot, related components are combined
-into a **variant container** — a board holding every variant — and the differences become
-named property axes (`Type`, `Size`, `State`). Keep naming `category/component`; put the
-rest in properties.
+**3. Variants are a construct, not a naming convention.** `Button / Primary / Hover` as a name
+produces a flat list of three-deep folders. In Penpot, related components are combined into a
+**variant container** — a board holding every variant — and the differences become named
+property axes (`Type`, `Size`, `State`). Keep naming `category/component`; put the rest in
+properties.
 
 ## Build order
 
-Each stage may only reference stages above it. Building out of order is the single most
-expensive mistake in a design system, because every skipped foundation becomes a
-find-and-replace across finished components.
+Each stage may only reference stages above it. Building out of order is the most expensive
+mistake in a design system, because every skipped foundation becomes a find-and-replace across
+finished components.
 
 ```
 1. Token sets + themes      → the only place raw values exist
@@ -63,9 +95,14 @@ find-and-replace across finished components.
 8. Screens                  → templates with real content; the deliverable
 ```
 
+**Settle a component's structure before it spreads.** Changing the child structure of a main
+component (re-parenting children, adding or removing a child, switching to a grid) costs
+existing copies their overrides or their geometry. Restyling is cheap later; restructuring is
+not. Details in `references/11-changing-a-live-system.md`.
+
 ## Page plan
 
-A design-system file and a product file are two files (see
+A design-system file and its product files are separate files (see
 `references/08-libraries-and-publishing.md`). Inside the system file:
 
 | # | Page | Holds |
@@ -79,43 +116,54 @@ A design-system file and a product file are two files (see
 | 7 | `06 Screens` | Real content; the deliverable |
 | 8 | `99 Archive` | Deprecated main components, kept alive on purpose |
 
-Numeric prefixes are not decoration: Penpot appends new pages at the end and offers no API
-to reorder them, so the prefix is what keeps the order readable after the fifth page gets
-added. Emoji in page names work and scan fast in the page list — put them *after* the
-number (`00 🎨 Foundations`) so sorting still holds.
+Numeric prefixes keep the order readable: Penpot appends new pages at the end and offers no API
+to reorder them. Emoji in page names work — put them *after* the number (`00 🎨 Foundations`).
 
 ## Naming
 
-One formula, lowercase, no spaces around the separator — this is what Penpot's own
-guidance uses and what maps cleanly onto code:
+One formula, lowercase, no spaces around the separator — Penpot's own guidance, and it maps
+cleanly onto code:
 
 ```
 category/component        → button/primary, form/input, nav/top-bar
 ```
 
-`/` creates real folders in the Assets panel, so the separator is structure, not
-decoration. The variant axis does **not** belong in the name. Full rules, including what
-Penpot silently does to names you set through the API, are in
+`/` creates real folders in the Assets panel. The variant axis does **not** belong in the
+name. Token names are dot-paths and must not contain the segments `value`, `name` or `type`.
+Full rules, including what Penpot silently does to names set through the API, are in
 `references/02-naming-conventions.md`.
 
 ## Non-negotiables
 
+Each rule exists because breaking it creates a second source of truth that nobody sees.
+
 1. **No raw values in components.** Every colour, radius, spacing, font size and weight
    resolves from a token. A hardcoded hex is a future migration.
 2. **Never detach an instance inside a molecule or organism.** Detaching is how a system
-   quietly becomes a folder of pictures. If an atom does not fit, the atom needs a variant
-   — or the difference belongs in a token.
-3. **Organisms define layout, never style.** If a button must look different inside a
-   navbar, that is a new variant of the button, not an override in the navbar.
+   quietly becomes a folder of pictures. If an atom does not fit, the atom needs a variant —
+   or the difference belongs in a token.
+3. **Organisms define layout, never style.** If a button must look different inside a navbar,
+   that is a new variant of the button, not an override in the navbar.
 4. **Depth of 3–4 nesting levels, maximum.** Deeper trees are slow to render, painful to
    override and unreadable in the Layers panel.
-5. **Layout comes from flex/grid, never from invisible rectangles or manual coordinates.**
-6. **One concept, one name, one source of truth.** Two components that mean the same thing
-   is the failure Atomic Design exists to prevent.
-7. **Every main component carries an annotation.** It shows on every copy and in the
-   Inspect tab; it is the cheapest defence against misuse.
-8. **Deprecate by archiving, never by deleting.** Deleting a main component breaks every
-   copy in every connected file.
+5. **Layout comes from flex/grid**, never from invisible rectangles or manual coordinates.
+6. **One concept, one name, one source of truth.** Two components that mean the same thing is
+   the failure Atomic Design exists to prevent.
+7. **Every main component carries an annotation** (≤ 300 characters). It shows on every copy
+   and in Inspect. Write it in the UI or verify it in a later call — see `07`.
+8. **Deprecate by archiving, never by deleting**, and only after counting the copies in every
+   consuming file. Deleting a main component breaks every copy.
+
+## Quick audit
+
+Five questions that separate a design system from a pile of boards:
+
+1. Does every page have a single stated purpose, and do main components live on the page
+   matching their level?
+2. Can you change the brand's primary colour in one place and see it everywhere?
+3. Does the Assets panel read as folders, or as a flat list of thumbnails?
+4. Do the component names survive being read out loud to a developer?
+5. Is there exactly one button component — or five that all render a button?
 
 ## Which reference to read
 
@@ -131,17 +179,11 @@ Penpot silently does to names you set through the API, are in
 | How do I publish and consume a shared library? | `references/08-libraries-and-publishing.md` |
 | How do I do all this through an MCP agent? | `references/09-agent-recipes.md` |
 | Why did that not work / is this file healthy? | `references/10-pitfalls-and-audit.md` |
+| What happens to copies when I change a main component? | `references/11-changing-a-live-system.md` |
 
-## Quick audit
-
-Five questions that separate a design system from a pile of boards:
-
-1. Does every page have a single stated purpose, and do main components live on the page
-   matching their level?
-2. Can you change the brand's primary colour in one place and see it everywhere?
-3. Does the Assets panel read as folders, or as a flat list of thumbnails?
-4. Do the component names survive being read out loud to a developer?
-5. Is there exactly one button component — or five that all render a button?
+The MCP tools referred to are `penpot:execute_code` (runs plugin-API JavaScript in the open
+file), `penpot:export_shape` and `penpot:high_level_overview`. Connection setup is out of scope
+here; a general Penpot MCP skill or <https://help.penpot.app/mcp/> covers it.
 
 ## Sources
 

@@ -1,5 +1,10 @@
 # Molecules and organisms
 
+## Contents
+
+Where the line runs · Building a molecule · Building an organism · Nesting depth ·
+Working inside component copies · Overrides that survive a variant switch
+
 ## Where the line runs
 
 The taxonomy is a communication tool, not a law. Use it to answer "where does this live and
@@ -74,6 +79,14 @@ been positioned.
   dashboard shell. Grid is also what makes responsive behaviour declarative instead of a
   second board.
 
+Choose before the component has copies. Converting a main component that is already in use
+to a grid leaves existing copies without cell placement; only fresh instances lay out
+correctly.
+
+**Add the layout first, then the children.** Adding flex by script to a board that already
+has children orders them by layer order, which usually reverses what you see, and puts full-size background
+shapes on top of the content.
+
 ## Nesting depth
 
 Keep the tree to **3–4 levels**. Deeper nesting is where the trouble starts:
@@ -100,6 +113,12 @@ knowing before they surprise you mid-build:
 - **Text, colours and icon swaps are fair game.** Those are the overrides copies exist for.
 - **Instances adopt new children from the main component, but not new sizes.** After a
   height or width change in the main, instances may need a nudge to recompute.
+- **Text inside a flex layout should hug its content.** A text child with fixed sizing keeps
+  its box when a copy changes the text, so a longer label wraps or sits off-centre. Set text
+  children to hug (`auto`) in the main component; multi-line text to fill plus auto-height.
+- **Removing a child from a main component, or moving children into a new sub-board, costs
+  copies their overrides on those children.** Decide the structure before the component is
+  used widely — see `references/11-changing-a-live-system.md`.
 
 The takeaway for composition: decide structure in the main component, leave content to the
 copy.
