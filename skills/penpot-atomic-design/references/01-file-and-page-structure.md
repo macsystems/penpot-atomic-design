@@ -1,5 +1,10 @@
 # File and page structure
 
+## Contents
+
+The hierarchy Penpot uses · One system file, product files · The page plan · Board structure
+inside a page · Where main components belong · Templates and screens
+
 ## The hierarchy Penpot actually uses
 
 ```
@@ -16,10 +21,10 @@ Team → Project → File → Page → Board → Group → Shape
   settings and clipping. Components are almost always boards.
 - **Group** is the lightweight grouping for shapes that are not a container.
 
-## One system file, one product file
+## One system file, product files
 
 Keep the design system in its own file and consume it from product files as a shared
-library. Mixing them is the most common structural failure, and it costs you three things:
+library. Mixing them is the most common structural failure, and it costs you four things:
 
 - **Clarity.** Nobody can tell whether a board on the canvas is a system component or a
   one-off screen exploration.
@@ -27,6 +32,9 @@ library. Mixing them is the most common structural failure, and it costs you thr
   notification for everyone.
 - **Blast radius.** A file that holds both cannot be reverted, archived or handed over
   without taking the other half with it.
+- **Speed.** One file with the library and every screen grows until loading, saving and
+  scripting slow down; splitting it is a measured multiple faster (see
+  `references/08-libraries-and-publishing.md`).
 
 The split also makes a second system file cheap later — a brand-specific extension that
 connects to the core library and adds its own theme.

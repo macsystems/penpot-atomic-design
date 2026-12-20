@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.0 — 2026-12-17
+
+Skill-authoring conformance and lessons from building and maintaining larger systems.
+
+- `SKILL.md`: description in third person with explicit triggers and a boundary to general
+  Penpot MCP skills; a task router ("How to use this skill") and a copyable build checklist;
+  version baseline without calendar dates; MCP tools named as `penpot:<tool>`; non-negotiables
+  explain their reason.
+- New `references/11-changing-a-live-system.md`: what a change to a main component does to
+  existing copies, a pre-flight checklist for structural changes, stale layouts, variant
+  switches and swaps, library updates, and counting usage before removal.
+- `09-agent-recipes.md`: operating conditions (visible tab, one plugin connection, per-page
+  writes), corrected failure handling (read state after any failure), guarded and batched token
+  binding, variant-aware inventory, variant container layout, comment reading, extended audits
+  (unbound spacing, non-hugging text, absolute children), reasoned working rules instead of a
+  terse prompt preamble.
+- `03`/`02`: token path segments `value`/`name`/`type` collide; composite typography tokens
+  exclude single text tokens; token value changes propagate per page.
+- `08`: tokens can come from a connected library as the token source (observed on 2.19+); taking
+  library updates; splitting files by size; versions as restore points and repository backups.
+- `04`–`07`, `10`: icon live area and scaling, flex/grid choice and child order, variant
+  counting, annotation length and API caveat, design/code conflict rule, a tenth costly
+  mistake, thirteen new traps and new audit items.
+- Contents lists in every reference over 100 lines; `evals/` with three test cases in the
+  `claude plugin eval` layout.
+
 ## 1.0.0 — 2026-09-21
 
 Initial release.

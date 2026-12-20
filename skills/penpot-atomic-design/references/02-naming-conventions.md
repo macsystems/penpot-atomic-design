@@ -4,6 +4,11 @@ Naming is where most design files come apart. It is also the only part of a desi
 that costs nothing to get right at the start and is brutally expensive to fix later, because
 every rename ripples through instances, developer references and muscle memory.
 
+## Contents
+
+The formula · What does not go in the name · Layer names inside a component · Aligning with
+code · Token names use dots · What Penpot does to names behind your back · Anti-patterns
+
 ## The formula
 
 ```
@@ -75,7 +80,12 @@ color.bg.default              font.size.body     border.width.hairline
 ```
 
 Token *set* names, confusingly, do use `/` for folders (`theme/light`, `theme/dark`). Sets
-are containers; tokens are paths. Full detail in `references/03-tokens-first.md`.
+are containers; tokens are paths.
+
+Avoid the segment names **`value`, `name` and `type`** anywhere in a token path
+(`label.type`, `chip.name`). They collide with the fields of a token, and Penpot rejects the
+whole group without a visible error in the binding. Full detail in
+`references/03-tokens-first.md`.
 
 ## What Penpot does to names behind your back
 
@@ -96,7 +106,11 @@ naive "find by name" comparison fail:
   comparison or false alarms.
 - **A read-back path may carry spaces around its separators.** Written `preview/card`, read
   `preview / card`. Normalise before comparing, or a de-duplication check will find nothing
-  and create a second copy.
+  and create a second copy. Layer names written with `/` read back the same way.
+- **A file's name cannot be changed through the plugin API** (read-only); page names can.
+  Rename files in the dashboard.
+- **Font lookup by name is fuzzy.** A search for a short family name can return a different
+  family that contains it. Match the exact name from the full font list.
 
 ## Anti-patterns
 

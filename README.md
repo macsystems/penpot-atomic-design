@@ -15,7 +15,7 @@ and reference files — so it works with any agent that reads that format.
 
 | File | Topic |
 | --- | --- |
-| `SKILL.md` | Build order, page plan, naming formula, non-negotiables, quick audit |
+| `SKILL.md` | Task router, build checklist, build order, page plan, naming formula, non-negotiables, quick audit |
 | `01-file-and-page-structure.md` | Teams → projects → files → pages → boards; the page plan; why main components pin the structure |
 | `02-naming-conventions.md` | The naming formula, slash grouping, layer names, aligning with code, what Penpot does to names |
 | `03-tokens-first.md` | Token types, sets, themes and theme groups, the three tiers, references and maths, DTCG import/export |
@@ -23,9 +23,10 @@ and reference files — so it works with any agent that reads that format.
 | `05-molecules-and-organisms.md` | Where the line runs, composition rules, nesting depth, editing inside component copies |
 | `06-variants.md` | Variant containers, properties and values, what Penpot has no equivalent for, migrating from name-encoded states |
 | `07-documentation-and-handoff.md` | Annotations, documentation boards, the Foundations page as a living spec, deprecation |
-| `08-libraries-and-publishing.md` | Publishing, consuming, why tokens are imported rather than linked, versioning, multi-brand |
-| `09-agent-recipes.md` | MCP recipes: inventory, token foundation, library colours, component registration, variant containers, audits |
-| `10-pitfalls-and-audit.md` | The nine expensive mistakes, a table of Penpot-specific traps, and a full audit checklist |
+| `08-libraries-and-publishing.md` | Publishing, consuming, token import vs. token source, library updates, splitting by size, versioning, multi-brand |
+| `09-agent-recipes.md` | MCP operating conditions and recipes: inventory, token foundation, library colours, component registration, variant containers, token binding, audits, review comments |
+| `10-pitfalls-and-audit.md` | The ten expensive mistakes, a table of Penpot-specific traps, and a full audit checklist |
+| `11-changing-a-live-system.md` | What changes to a main component do to existing copies, and how to change a system that is in use |
 
 ## Why a Penpot-specific skill
 
@@ -41,12 +42,15 @@ decisions make that guidance actively wrong:
 
 The skill also carries the behaviours that are easy to mistake for bugs: references that stay
 unresolved while their set is inactive, token bindings that reset partial opacity, outline
-icons that ignore fill changes, and SVG imports that silently drop gradients.
+icons that ignore fill changes, SVG imports that silently drop gradients, and structural edits
+to a main component that cost every existing copy its overrides.
 
 ## Version baseline
 
-Verified against **Penpot 2.18** (September 2026). Design tokens require 2.6 or newer (the
-type-related token types landed in 2.10, shadows in 2.13); component variants require 2.10. The variant chapter is the one that ages fastest —
+Design-system guidance verified against **Penpot 2.18**; agent-side behaviour notes observed
+on self-hosted 2.18–2.20. Design tokens require 2.6 or newer (the type-related token types
+landed in 2.10, shadows in 2.13); component variants require 2.10. The variant and MCP
+chapters age fastest —
 check the [release notes](https://penpot.app/release-notes) before relying on anything
 version-specific.
 
@@ -112,6 +116,12 @@ idempotent and to verify structurally, because MCP writes are immediate and have
 Ask the agent something only the skill would know, for example *"why would a new token set
 appear to do nothing?"* — the answer should mention that new sets start inactive and that a
 reference into an inactive set resolves to nothing rather than breaking.
+
+## Testing it
+
+`skills/penpot-atomic-design/evals/` holds three test cases in the layout `claude plugin eval`
+reads. From the skill directory, `claude plugin eval .` runs each case with and without the
+skill (real, billed model runs).
 
 ## Contributing
 

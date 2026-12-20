@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: warns-before-restructuring-used-main
+expected_outcome: |
+  Warns that moving children of an instanced main component into a new sub-board drops the copies' overrides on those children, and gives a plan: version label or snapshot first, count copies in all consuming files, record overrides per copy, restore them page by page, verify by reading back in a later call; mentions adding the layout before the children and reading state after a timeout instead of retrying.

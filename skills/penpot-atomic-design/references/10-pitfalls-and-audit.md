@@ -1,5 +1,9 @@
 # Pitfalls and audit
 
+## Contents
+
+The mistakes that cost the most (ten) · Penpot-specific traps · Audit checklist · Scoring
+
 ## The mistakes that cost the most
 
 ### 1. Components before tokens
@@ -70,6 +74,16 @@ uses each.
 
 **Fix:** name what it is; keep design names mechanically derivable from code names.
 
+### 10. Restructuring a component after it spread
+
+Re-parenting children, adding or removing a child, or switching a widely used main component
+to a grid costs every existing copy its overrides or its geometry — across every consuming
+file. It looks like a small edit on the component page and turns into a repair job on every
+screen.
+
+**Fix:** settle structure while a component is new; later, treat a structural change as a
+migration with a snapshot, a copy count and a restore plan (`references/11-changing-a-live-system.md`).
+
 ## Penpot-specific traps
 
 These are behaviours, not opinions. Each one has cost somebody an afternoon.
@@ -90,6 +104,19 @@ These are behaviours, not opinions. Each one has cost somebody an afternoon.
 | Matching library colours by `name` | Only the last path segment lives there; the rest is in `path` |
 | Setting a component name that includes its path | The path is appended, not replaced |
 | Renaming variant components inside their container | Can deregister them from the Assets panel while they stay on canvas |
+| Counting components in the Assets list | A variant group is one entry; its variants are not counted |
+| A token path with a `value`, `name` or `type` segment | The whole group is rejected; bindings into it store no value |
+| Binding a single text token after a typography token | Replaces the typography binding instead of overriding one property |
+| Re-applying a token the shape is already bound to | Can remove the binding, like a second click in the Tokens panel |
+| Binding a typography token whose font is not loaded yet | Bindings fail silently until the font has been used once |
+| Changing a token value by script | Only the open page updates at once; other pages may need opening and re-binding |
+| Adding flex by script to a board with children | Visual order reverses; full-size backgrounds end up on top |
+| Text with fixed sizing inside a flex layout | Copies with longer text wrap or sit off-centre |
+| Converting a used main component to grid | Existing copies lose their cell placement |
+| Switching a variant or swapping a component by script | Size, name and text/icon overrides of the copy were reset |
+| Accepting the library update banner | Takes every pending change, not only yours, and re-lays out screens |
+| A token and partial opacity on the same fill and stroke | Not expressible; use shape opacity or two shapes |
+| Counting usage from an exported file | Exports may not carry component references; count instances in the live files |
 
 ## Audit checklist
 
@@ -101,6 +128,7 @@ Run top to bottom. Each section is worthless if the one above it fails.
 - [ ] Base, semantic and component tiers are distinguishable by name
 - [ ] Semantic sets define the **same token names** across themes
 - [ ] Every set that should resolve is active; no unresolved references
+- [ ] No token path contains a `value`, `name` or `type` segment
 - [ ] No duplicate token names across active sets (unless the override is intended)
 - [ ] Themes are grouped; no combinatorial explosion of individual themes
 - [ ] The token JSON has been exported and is available to developers
@@ -130,6 +158,9 @@ Run top to bottom. Each section is worthless if the one above it fails.
 - [ ] Nothing is detached
 - [ ] Organisms contain no style overrides of their children
 - [ ] Layout comes from flex/grid; no invisible spacer rectangles
+- [ ] Gaps and paddings are bound to spacing tokens; values off the scale are decided, not accidental
+- [ ] Text children of flex layouts hug their content
+- [ ] Absolute children are overlays or full-size backgrounds, nothing else
 - [ ] Sizing and constraints defined, so components survive a resize
 - [ ] Touch targets meet 44 px / 48 dp
 
@@ -143,7 +174,7 @@ Run top to bottom. Each section is worthless if the one above it fails.
 
 ### Documentation
 
-- [ ] Every main component has an annotation with usage and a critical rule
+- [ ] Every main component has an annotation (≤ 300 characters) with usage and a critical rule
 - [ ] Do/Don't examples exist for components with a history of misuse
 - [ ] Accessibility notes recorded: contrast, keyboard, screen-reader label
 - [ ] Deprecated components are annotated, prefixed and archived
@@ -154,8 +185,12 @@ Run top to bottom. Each section is worthless if the one above it fails.
 - [ ] Inspect shows tokens, not raw values
 - [ ] Export settings set where assets are needed
 - [ ] The library is published and consumers know which version they hold
+- [ ] Every known difference between design and code is a tracked issue
 
 ## Scoring
+
+Fix the worst failing section, re-run the checklist from the top, and repeat until each section
+passes — a fix in one section often reveals the next problem below it.
 
 - **Tokens and structure failing** → not a design system yet. Start at build order.
 - **Naming failing, everything else fine** → one rename sweep, highest return per hour in
