@@ -21,6 +21,8 @@ connected files.
   board per call; stages 2 and 3), *file audit* (the checklist in `10`, whole file, by reading)
   and *quick check* (the five triage questions, formerly "quick audit"). Stage 3 says it is a
   board audit of every top-level board, not the file audit (`SKILL.md`, `10`, `README.md`, hook).
+- README: "Is it for you?" and "First run" for first-time users — which checks to run first,
+  cheapest first, and a decision matrix from finding to next step and reference.
 
 ## 1.2.0 — 2026-12-21
 

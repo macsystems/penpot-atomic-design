@@ -11,6 +11,53 @@ documented, and what does Penpot do differently from the tool the team came from
 The skill follows the open `SKILL.md` convention — a directory with a Markdown entry point
 and reference files — so it works with any agent that reads that format.
 
+## Is it for you?
+
+| Good fit | Look elsewhere |
+| --- | --- |
+| You build or maintain a design system **in Penpot** (tokens, components, variants, libraries) | You only need the Penpot MCP connection set up |
+| A file has grown into loose boards and you want structure, names and tokens back | You want design-to-code export on its own |
+| An agent changes Penpot through the MCP server and should not break the system while doing it | You work in Figma and stay there |
+| You move a Figma-shaped system into Penpot | |
+
+Without a Penpot MCP connection the skill still answers questions and reviews what you
+describe; with one, the agent can read the file and run the checks below itself.
+
+## First run
+
+1. **Install** it — [as a plugin or a plain folder](#installation).
+2. **Connect Penpot** (optional) — [Penpot MCP](https://help.penpot.app/mcp/), the file open
+   in one browser tab.
+3. **Check before you change anything.** These only read, cheapest first:
+
+   | Check | Ask the agent | Takes | Tells you |
+   | --- | --- | --- | --- |
+   | **Quick check** | "Run the quick check on this file." | a minute, no Penpot call needed | whether this is a design system or a pile of boards |
+   | **Inventory** | "Take an inventory of this file." | one MCP call | pages, components, token sets, themes, libraries |
+   | **Board audit** | "Board-audit the button and one screen." | one MCP call per board | unbound colours/spacing, theme gaps, duplicates, missing annotations |
+   | **File audit** | "Do a file audit, worst section first." | long on a large file | the whole checklist in `10`, including pages, naming, variants, handoff |
+
+   Start with the first two; run board audits on two or three typical boards; leave the
+   file audit for when the worst findings are fixed.
+
+4. **Pick the next step** from what the checks found:
+
+   | Finding | Means | Next step | Read |
+   | --- | --- | --- | --- |
+   | Empty file, or no token sets at all | No system yet | Follow the build checklist in `SKILL.md`, tokens first | `03`, then `01`, `04` |
+   | Tokens exist, boards show `raw-fill`, `raw-spacing`, … | Values are typed, not bound | Bind tokens, board by board | `03`, `09` §8 |
+   | `theme-gap`, `primitive-binding` | Dark mode or a second brand will break | Fix the semantic tier, then rebind | `03` (tiers, themes) |
+   | Several buttons, `duplicate-structure`, `lookalike` | Duplicates of one concept | Merge into one component; count copies first | `05`, `11` |
+   | Names like `Button Primary Hover`, `Rectangle 23` | State encoded in names | Rename sweep — highest return per hour | `02` |
+   | States as separate components (often a Figma import) | Not yet variants | Variant migration | `06` |
+   | Main components on the wrong pages, no page plan | Structure | Page plan; move mains by cut and paste | `01`, `09` §11 |
+   | System and product designs in one file | No reusable library | Split and publish a library; back up with libraries | `08` |
+   | `no-annotation` | Works, but will be misused | Annotations, starting with the most used | `07` |
+   | Quick check and board audits clean | Probably healthy | File audit to confirm | `10` |
+
+   Before any change to a library whose components already have copies, read `11` and set a
+   restore point — MCP writes have no undo.
+
 ## What it covers
 
 | File | Topic |
