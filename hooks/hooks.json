@@ -1,0 +1,28 @@
+{
+  "description": "Loads the penpot-atomic-design skill before the first Penpot write of a session and asks for the audit script before the agent finishes after Penpot writes.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^mcp__.*penpot.*__execute_code$",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/guard.sh", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^mcp__.*penpot.*__execute_code$",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/track.sh", "timeout": 10 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/scripts/stop.sh", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

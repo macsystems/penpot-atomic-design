@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.2.0 — unreleased
+
+The skill now acts during MCP work instead of waiting to be asked, in three stages sized for a
+slow Penpot.
+
+- `scripts/atomic-audit.js`: a read-only audit for one board, sent as one `execute_code` call.
+  Structure: structures built twice instead of as a component, boards built like an existing
+  library component, main components without an annotation, nesting deeper than four levels,
+  resized copies whose content kept the main's size. Tokens: colours, spacing, radius, type and
+  opacity without a token; bindings to token names no set defines; tokens a theme does not
+  switch on; colours bound straight to a primitive set.
+- `hooks/`: Claude Code hooks shipped with the plugin.
+  Stage 1 refuses a write call that sets style values as literals instead of binding tokens
+  (no Penpot call; `// atomic-ok: <reason>` for foundations and deliberate exceptions).
+  The first write of a session is refused once until the skill is loaded (pre-flight: search the
+  library first). Stage 2 asks the agent, before it finishes, to audit the boards its writes
+  named. Stage 3 then asks the user once per session whether to run the full audit.
+  Reads never trigger anything; every hook failure lets the work continue.
+- `SKILL.md`: new section "Before and after every write" (pre-flight, binding rule, audit rules,
+  the three stages); the description asks for the skill before the first MCP write.
+- `tests/hooks.test.sh`: scenario tests for the hooks.
+
 ## 1.1.0 — 2026-12-17
 
 Skill-authoring conformance and lessons from building and maintaining larger systems.

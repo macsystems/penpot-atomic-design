@@ -27,6 +27,8 @@ and reference files — so it works with any agent that reads that format.
 | `09-agent-recipes.md` | MCP operating conditions and recipes: inventory, token foundation, library colours, component registration, variant containers, token binding, audits, review comments |
 | `10-pitfalls-and-audit.md` | The ten expensive mistakes, a table of Penpot-specific traps, and a full audit checklist |
 | `11-changing-a-live-system.md` | What changes to a main component do to existing copies, and how to change a system that is in use |
+| `scripts/atomic-audit.js` | Read-only audit for one board, sent as one MCP call: duplicate structures, library lookalikes, unbound values, theme gaps, primitive bindings, missing annotations, depth, scaled copies |
+| `hooks/` (plugin only) | Claude Code hooks: refuse unbound literals, load the skill before the first write, request the audit of changed boards, offer the full audit |
 
 ## Why a Penpot-specific skill
 
@@ -111,6 +113,47 @@ page of the active browser tab, through the Penpot MCP plugin. Setup instruction
 [Penpot's MCP documentation](https://help.penpot.app/mcp/). The recipes are written to be
 idempotent and to verify structurally, because MCP writes are immediate and have no undo.
 
+Installed as a Claude Code plugin, it also ships hooks on the server's `execute_code` tool
+(any MCP server whose name contains `penpot`):
+
+```mermaid
+flowchart TD
+    ask(["You ask the agent for a Penpot change"]) --> load["Agent loads the skill:<br/>router, naming, tokens, recipes"]
+    load --> exec{"execute_code call<br/>reads or writes?"}
+    exec -- "read" --> run["Runs in Penpot"]
+    exec -- "write" --> first{"First write<br/>this session?"}
+    first -- "yes, skill not loaded" --> pre["Refused once: load the skill,<br/>search the library for an<br/>existing component, resend"]
+    pre --> exec
+    first -- "no" --> lint{"Stage 1: literal colour,<br/>spacing, radius, type<br/>or opacity in the code?"}
+    lint -- "yes" --> fix["Refused: bind a token<br/>(applyToken) or mark it<br/>atomic-ok: reason"]
+    fix --> exec
+    lint -- "no" --> run
+    run --> track["Hook notes the boards<br/>the write touched"]
+    track --> more{"More work?"}
+    more -- "yes" --> exec
+    more -- "no, agent wants to stop" --> audit{"Stage 2: writes since<br/>the last audit?"}
+    audit -- "yes" --> scoped["Agent runs atomic-audit.js<br/>on each touched board,<br/>fixes what its change caused"]
+    scoped --> more
+    audit -- "no" --> full{"Stage 3: full audit<br/>offered this session?"}
+    full -- "no" --> q["Agent asks you whether to<br/>run the full audit, board by board"]
+    q -- "yes" --> report["Findings grouped by rule,<br/>worst first; nothing changed"]
+    q -- "no" --> done(["Done"])
+    report --> done
+    full -- "yes" --> done
+```
+
+- **Stage 1, before every write:** a call that sets colours, spacing, radius, type or opacity
+  as literals instead of binding tokens is refused. Costs no Penpot call.
+- **Before the first write of a session** the call is refused once, with the instruction to
+  load the skill and search the library for an existing component first. Later calls pass.
+- **Stage 2, after writes:** when the agent is about to finish, it is asked to run
+  `scripts/atomic-audit.js` on the boards its writes named and to report the findings.
+- **Stage 3:** after that, the agent asks the user once per session whether to run the slow
+  full audit, board by board.
+
+Reads never trigger the hooks, and any hook failure lets the work continue. State lives per
+session in the plugin's data directory. To switch the hooks off, disable the plugin.
+
 ## Verifying it loaded
 
 Ask the agent something only the skill would know, for example *"why would a new token set
@@ -121,7 +164,8 @@ reference into an inactive set resolves to nothing rather than breaking.
 
 `skills/penpot-atomic-design/evals/` holds three test cases in the layout `claude plugin eval`
 reads. From the skill directory, `claude plugin eval .` runs each case with and without the
-skill (real, billed model runs).
+skill (real, billed model runs). `tests/hooks.test.sh` runs the hook scenarios offline
+(needs `bash` and `jq`).
 
 ## Contributing
 

@@ -248,6 +248,11 @@ return { bound: unbound.length };          // verify in the NEXT call
 
 ## 9. Recipe: audit for unbound values
 
+For a full structural audit of one board — duplicate structures, lookalikes of library
+components, unbound colours, missing annotations, depth, scaled copies — send
+`scripts/atomic-audit.js` as one call (see SKILL.md, "Before and after every write"). The
+snippets below are the narrower checks to run by hand.
+
 The check that tells you whether the system is real:
 
 ```javascript
