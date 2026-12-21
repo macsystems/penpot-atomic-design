@@ -118,26 +118,26 @@ Installed as a Claude Code plugin, it also ships hooks on the server's `execute_
 
 ```mermaid
 flowchart TD
-    ask(["You ask the agent for a Penpot change"]) --> load["Agent loads the skill:<br/>router, naming, tokens, recipes"]
-    load --> exec{"execute_code call<br/>reads or writes?"}
-    exec -- "read" --> run["Runs in Penpot"]
-    exec -- "write" --> first{"First write<br/>this session?"}
-    first -- "yes, skill not loaded" --> pre["Refused once: load the skill,<br/>search the library for an<br/>existing component, resend"]
+    ask["You ask for<br/>a Penpot change"] --> load["Agent loads<br/>the skill"]
+    load --> exec{"execute_code:<br/>read or write?"}
+    exec -- "read" --> run["Runs in<br/>Penpot"]
+    exec -- "write" --> first{"First write,<br/>skill not loaded?"}
+    first -- "yes" --> pre["Refused once:<br/>load skill, search<br/>library, resend"]
     pre --> exec
-    first -- "no" --> lint{"Stage 1: literal colour,<br/>spacing, radius, type<br/>or opacity in the code?"}
-    lint -- "yes" --> fix["Refused: bind a token<br/>(applyToken) or mark it<br/>atomic-ok: reason"]
+    first -- "no" --> lint{"Stage 1:<br/>literal values<br/>in the code?"}
+    lint -- "yes" --> fix["Refused:<br/>bind a token or<br/>mark atomic-ok"]
     fix --> exec
     lint -- "no" --> run
-    run --> track["Hook notes the boards<br/>the write touched"]
-    track --> more{"More work?"}
+    run --> track["Hook notes<br/>touched boards"]
+    track --> more{"More<br/>work?"}
     more -- "yes" --> exec
-    more -- "no, agent wants to stop" --> audit{"Stage 2: writes since<br/>the last audit?"}
-    audit -- "yes" --> scoped["Agent runs atomic-audit.js<br/>on each touched board,<br/>fixes what its change caused"]
+    more -- "no" --> audit{"Stage 2:<br/>unaudited<br/>writes?"}
+    audit -- "yes" --> scoped["Agent audits<br/>touched boards,<br/>fixes its findings"]
     scoped --> more
-    audit -- "no" --> full{"Stage 3: full audit<br/>offered this session?"}
-    full -- "no" --> q["Agent asks you whether to<br/>run the full audit, board by board"]
-    q -- "yes" --> report["Findings grouped by rule,<br/>worst first; nothing changed"]
-    q -- "no" --> done(["Done"])
+    audit -- "no" --> full{"Stage 3:<br/>full audit<br/>offered yet?"}
+    full -- "no" --> q["Agent asks you:<br/>run full audit?"]
+    q -- "yes" --> report["Findings by rule,<br/>worst first"]
+    q -- "no" --> done["Done"]
     report --> done
     full -- "yes" --> done
 ```
