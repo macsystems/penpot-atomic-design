@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.1 — 2026-12-22
+
+Corrections from moving main components in a live library with several hundred copies in
+connected files.
+
+- Moving main components between pages: the skill advised rebuilding them on the target page
+  (instantiate → detach → re-register), which creates new components and orphans every copy.
+  Cut and paste keeps the component id and the main-instance id; copies stay linked. New
+  recipe in `09` (section 11), with checks before and after, browser-automation steps and UI
+  traps (Shift-click selects a range; typing with the layer search closed fires canvas
+  shortcuts). `01`, `10` and the "unsupervised" list in `09` are corrected.
+- Backups (`08`): an export without libraries detaches every library copy, so a restore
+  brings back boards, not instances. Export with libraries and prove the restore once.
+- Counting copies (`07`, `11`): an export carries component references only when exported
+  with its libraries.
+- Two connected tabs of the same file need an explicit session id; active page and selection
+  belong to that one tab (`09`, operating conditions).
+
 ## 1.2.0 — 2026-12-21
 
 The skill now acts during MCP work instead of waiting to be asked, in three stages sized for a

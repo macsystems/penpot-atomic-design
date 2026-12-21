@@ -111,8 +111,9 @@ how a product quietly ends up with two of everything for a year.
 4. **Tell the team**, with the replacement named. A deprecation nobody reads is a rename
    with extra steps.
 5. **Remove only after** the instances are gone. Count copies in **every** file that consumes
-   the library, by the component they point at — not by layer name, and not by searching an
-   exported file, which may not carry component references. The counting rules are in
+   the library, by the component they point at — not by layer name, and not by searching a
+   file exported without its libraries, which has every library copy detached. The counting
+   rules are in
    `references/11-changing-a-live-system.md`.
 
 ## Sources

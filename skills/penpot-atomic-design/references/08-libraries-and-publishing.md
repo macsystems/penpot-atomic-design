@@ -82,6 +82,21 @@ that keeps component links: in the measured case, pages were moved as a scripted
 import of the selected pages, which kept shape ids and library references. Check links after
 any other route before deleting the source pages.
 
+## Backups
+
+A backup that cannot be restored is a picture. An export of a product file **without its
+libraries** (`export-binfile` with `includeLibraries: false`) detaches every copy of a library
+component: no component references, an empty `relations` list in `manifest.json`. Restored,
+the file holds look-alike boards and no instances. Observed on 2.20.
+
+- Export each file **with** its libraries. The package then also holds the library, and the
+  import recreates both with the copies linked. The library part is byte-identical between
+  exports, so a Git-based backup stores it once.
+- Prove it once: import a backup into a throwaway project (`import-binfile`, multipart `name`,
+  `project-id`, `file` — the `version` field is rejected as a string), count component
+  references in the imported file, compare with the live file, then delete the project.
+- Counting copies offline (`11`, section 7) works only on such an export.
+
 ## Versioning
 
 Penpot keeps file versions, and a label on a version is the closest thing to a release tag.

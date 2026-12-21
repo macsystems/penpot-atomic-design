@@ -91,7 +91,7 @@ These are behaviours, not opinions. Each one has cost somebody an afternoon.
 | Trap | What actually happens |
 | --- | --- |
 | Deleting a page with main components on it | The components die with the page, and every copy in every connected file loses its main |
-| Expecting shapes to move between pages | They do not. Rebuild on the target page (instantiate → detach → re-register) |
+| Moving a main component to another page | No API or menu for it. Cut and paste keeps the component id and its copies; rebuilding on the target page orphans every copy (`09`, section 11) |
 | Editing a component whose main sits on another page | Refused outright. Open that page first |
 | A new token set that seems to do nothing | Sets start inactive, and references into an inactive set resolve to nothing |
 | Two sets defining the same token name | The set later in the list wins. Silent, and hard to spot |
