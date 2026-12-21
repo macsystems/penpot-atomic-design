@@ -1,6 +1,6 @@
 ---
 name: penpot-atomic-design
-description: Structures a Penpot file as a working design system using Atomic Design — token sets and themes, page plan, naming, components, variants, shared libraries, annotations and handoff — and knows the Penpot behaviours that quietly turn a system back into a pile of boards. Use it whenever someone organises, audits, cleans up or migrates a Penpot file; asks where a component belongs or what to call it; builds a token hierarchy, light/dark themes or a type scale; turns loose boards into a library; splits a design-system file from product files; or changes any of this through the Penpot MCP server, even if they never say "atomic design". Also use it when porting a Figma-shaped system into Penpot, because the two tools differ in more than vocabulary. For MCP connection setup or design-to-code export on their own, a general Penpot MCP skill fits better.
+description: Structures a Penpot file as a working design system using Atomic Design — token sets and themes, page plan, naming, components, variants, shared libraries, annotations and handoff — and knows the Penpot behaviours that quietly turn a system back into a pile of boards. Use it whenever someone organises, audits, cleans up or migrates a Penpot file; asks where a component belongs or what to call it; builds a token hierarchy, light/dark themes or a type scale; turns loose boards into a library; splits a design-system file from product files; or changes any of this through the Penpot MCP server — load it before the first write through that server, even if nobody says "atomic design". Also use it when porting a Figma-shaped system into Penpot, because the two tools differ in more than vocabulary. For MCP connection setup or design-to-code export on their own, a general Penpot MCP skill fits better.
 ---
 
 # Atomic Design in Penpot
@@ -20,7 +20,7 @@ the others.
 | **Audit an existing file** | Inventory first (`09`, recipe "inventory"), then the checklist in `10`. Report by section, worst first. |
 | **Migrate or restructure** (Figma import, name-encoded states, page split) | `06` migration, then `11` before touching any main component that already has copies. |
 | **Answer a single question** | The "Which reference to read" table at the end. |
-| **Any write through MCP** | `09` before the first call, and `11` before any structural edit. |
+| **Any write through MCP** | "Before and after every write" below, `09` before the first call, and `11` before any structural edit. |
 
 For a build or a migration, copy this checklist into your working notes and tick it off; each
 step only references the steps above it:
@@ -40,6 +40,70 @@ step only references the steps above it:
 Close every write with a structural read-back (counts, bindings, names) in a *later* call —
 Penpot reports success for writes that did not land, and some state only becomes readable
 one call later.
+
+## Before and after every write
+
+Most damage to a system is not a wrong value but a right-looking board that should have been an
+instance: a segmented control rebuilt by hand next to the library one, eleven tiles cloned
+instead of one component with eleven copies. Both read as finished on the canvas. These steps
+catch them while they are cheap.
+
+**Before the first write — pre-flight, as a read-only call:**
+
+1. Search the library for a component that already does the job:
+   `penpot.library.local.components` by `name` and `path` (`segment`, `tab`, `chip`, `row`,
+   `tile`, `card` …). Reuse it, or add a variant to it. Never build a lookalike.
+2. Anything you are about to clone or repeat — a tile, a row, a tab — is a component candidate.
+   Make one component (variants for state and density), then place copies.
+3. Nested icons: compare the slot size with the icon component's main size. A copy resized into
+   a smaller slot keeps the main's stroke width (`10`, traps). Prefer an icon component at the
+   slot's size.
+
+**While writing — bind, do not type values:**
+
+A component is only themeable and customisable through what is bound to tokens. Colours,
+spacing (padding, gap), radius, type and opacity come from tokens via `applyToken`; a literal
+in a write call is a value nobody can change from the token layer. Zero needs no token. When no
+token fits, ask — new token or deliberate exception — instead of typing the value. Code that
+builds the token foundation itself, or makes a deliberate exception, says so in a
+`// atomic-ok: <reason>` comment.
+
+**After the writes — audit the boards you touched:**
+
+Send `scripts/atomic-audit.js` as the code of one `penpot:execute_code` call per changed board
+or variant container, with `SCOPE_ID` set to its id. It reads only, and reports per rule:
+
+| Rule | Means |
+| --- | --- |
+| `duplicate-structure` | The same structure built in two or more places, none of them a component |
+| `lookalike` | A board built like an existing library component's main (full audit only: set `OPTS.lookalikes`; it reads every main and is slow) |
+| `raw-fill`, `raw-stroke` | A colour with no token behind it |
+| `raw-spacing`, `raw-radius`, `raw-type`, `raw-opacity` | Padding/gap, corner radius, text style or opacity with no token |
+| `missing-token` | Bound to a token name no set defines (renamed or deleted) |
+| `theme-gap` | Bound to a token that some theme does not switch on — the value does not resolve there |
+| `primitive-binding` | A colour bound straight to a base/primitive set; it will not follow a theme switch |
+| `no-annotation` | A main component without an annotation |
+| `deep-nesting` | More than four levels below a main component |
+| `scaled-copy` | A resized copy whose content stayed at the main's size |
+
+Copies are skipped for value checks — they inherit from their main, so audit the main. Fix
+what your change caused; list what predates it for the user rather than fixing it unasked.
+Close with a structural read-back in a later call.
+
+**When to audit — three stages, because Penpot is slow:**
+
+| Stage | When | Cost | Checks |
+| --- | --- | --- | --- |
+| 1 | Before each write call | none — reads the code being sent | style literals not bound to tokens |
+| 2 | Once, at the end of a turn that wrote | one call per changed board | the full rule table, on those boards |
+| 3 | After stage 2, if the user says yes | one call per top-level board | the full rule table, page or library wide |
+
+Ask the user before stage 3; it can take minutes on a large file.
+
+When the plugin's hooks are active (Claude Code), they run this loop on their own: stage 1
+refuses a write call with unbound literals, the first write of a session is refused until the
+skill is loaded, stage 2 is requested before the agent finishes, and stage 3 is offered to the
+user once per session.
 
 ## Version baseline
 

@@ -2,7 +2,7 @@
   "$schema": "https://code.claude.com/schemas/marketplace.json",
   "name": "penpot-atomic-design",
   "description": "Agent skills for organising design work in Penpot.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "owner": {
     "name": "macsystems",
     "url": "https://github.com/macsystems"
@@ -13,7 +13,7 @@
       "displayName": "Penpot Atomic Design",
       "source": "./",
       "description": "Atomic Design in Penpot: build order, page plan, naming, token hierarchy, variants, shared libraries, annotations, MCP agent recipes and an audit checklist.",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "author": { "name": "macsystems", "url": "https://github.com/macsystems" },
       "homepage": "https://github.com/macsystems/penpot-atomic-design",
       "repository": "https://github.com/macsystems/penpot-atomic-design",
