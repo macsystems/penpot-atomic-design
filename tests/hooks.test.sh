@@ -88,6 +88,15 @@ check 'audit done asks full'   block "$out"
 has   'full audit is stage 3'  'stage 3' "$out"
 has   'stage 3 asks the user'  'AskUserQuestion' "$out"
 check 'full audit asked once'  pass  "$(stop t4 | "$scripts/stop.sh")"
+# The stop right after the stage-2 block carries stop_hook_active; stage 3 must still come then.
+call t5 "$write_code" | "$scripts/track.sh"
+check 'stage 2 blocks'         block "$(stop t5 | "$scripts/stop.sh")"
+call t5 "$audit_code" "" "$audit_ok" | "$scripts/track.sh"
+out=$(stop t5 true | "$scripts/stop.sh")
+has   'stage 3 after stage 2'  'stage 3' "$out"
+check 'then it lets go'        pass  "$(stop t5 true | "$scripts/stop.sh")"
+call t6 "$write_code" | "$scripts/track.sh"
+check 'stage 2 not in a chain' pass  "$(stop t6 true | "$scripts/stop.sh")"
 call t4 "$write_code" | "$scripts/track.sh"
 out=$(stop t4 | "$scripts/stop.sh")
 check 'write after audit'      block "$out"

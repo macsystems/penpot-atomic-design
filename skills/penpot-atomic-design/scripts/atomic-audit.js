@@ -110,10 +110,16 @@ walk(scope, s => {
 });
 
 // 4. no-annotation / deep-nesting on main components in scope.
+const unannotated = new Set();
 walk(scope, s => {
   if (!isMainRoot(s)) return;
   const c = s.component();
-  if (c && !c.annotation) add('no-annotation', s, [c.path, c.name].filter(Boolean).join(' / '));
+  // Variants of one container share one name: report the container once, not every variant.
+  const owner = s.parent && isChrome(s.parent) ? s.parent : s;
+  if (c && !c.annotation && !unannotated.has(owner.id)) {
+    unannotated.add(owner.id);
+    add('no-annotation', owner, [c.path, c.name].filter(Boolean).join(' / '));
+  }
   let max = 0;
   walk(s, (x, d) => {
     if (d > 0 && isCopyRoot(x)) return false;

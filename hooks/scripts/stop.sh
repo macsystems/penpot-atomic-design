@@ -4,13 +4,15 @@
 #           boards those writes named. Runs autonomously; only the changed boards, so it stays cheap.
 # Stage 3 — once the stage-2 audit is done: ask once per session whether the user wants the full
 #           audit (every board of the page or library). It is slow, so the user decides.
-# A follow-up stop after a block always passes; any error lets the agent stop.
+# A stop that follows a block (stop_hook_active) skips stage 2, so a chain cannot loop; stage 3
+# still comes then, because it is guarded by its own once-per-session file. Any error lets the
+# agent stop.
 # shellcheck source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 pad_has_jq || exit 0
 
 input=$(cat)
-[ "$(pad_field "$input" '.stop_hook_active')" = "true" ] && exit 0
+chained=$(pad_field "$input" '.stop_hook_active')
 dir=$(pad_state_dir "$(pad_field "$input" '.session_id')") || exit 0
 
 writes=$(pad_read_num "$dir/writes")
@@ -21,7 +23,7 @@ script="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}/skills/penpo
 block() { jq -n --arg r "$1" '{decision: "block", reason: $r}'; }
 
 if [ "$writes" -gt "$audited" ]; then
-  [ "$writes" -gt "$asked" ] || exit 0
+  [ "$chained" != "true" ] && [ "$writes" -gt "$asked" ] || exit 0
   printf '%s' "$writes" >"$dir/asked"
   touched=$(sed 's/^/   - /' "$dir/touched" 2>/dev/null)
   block "Atomic Design, stage 2: Penpot was changed in this session ($((writes - audited)) write call(s) since the last audit) and the result has not been audited.

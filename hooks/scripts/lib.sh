@@ -16,7 +16,7 @@ PAD_AUDIT_RESULT_RE='audit[^A-Za-z0-9]{1,12}atomic-audit'
 # Stage-1 lint: style values written as literals into a write call. A literal is fine when the same
 # call binds tokens (applyToken/applyToShapes), when it is zero, or when the code says why with an
 # `atomic-ok:` comment (token foundations, deliberate exceptions).
-PAD_RAW_COLOUR_RE='(fillColor|strokeColor)[[:space:]]*:[[:space:]]*["'"'"'`]#[0-9A-Fa-f]{3,8}'
+PAD_RAW_COLOUR_RE='(fillColor|strokeColor)[[:space:]]*:[[:space:]]*["'"'"'`]#[0-9A-Fa-f]{3,8}["'"'"'`]?'
 PAD_RAW_VALUE_RE='\.(fontSize|rowGap|columnGap|topPadding|rightPadding|bottomPadding|leftPadding|verticalPadding|horizontalPadding|borderRadius[A-Za-z]*|strokeWidth)[[:space:]]*=[[:space:]]*["'"'"']?(0*[1-9]|0?\.[0-9]*[1-9])|\.opacity[[:space:]]*=[[:space:]]*0?\.[0-9]*[1-9]|strokeWidth[[:space:]]*:[[:space:]]*(0*[1-9]|0?\.[0-9]*[1-9])'
 PAD_BINDS_RE='\.(applyToken|applyToShapes)\(|atomic-ok:'
 # shellcheck disable=SC2034 # read by track.sh
@@ -27,9 +27,9 @@ pad_lint() {
   local code=$1
   printf '%s' "$code" | grep -Eq "$PAD_BINDS_RE" && return 0
   printf '%s' "$code" | grep -Eq "$PAD_RAW_COLOUR_RE" &&
-    printf '%s\n' "- a colour literal in fills/strokes ($(printf '%s' "$code" | grep -Eo "$PAD_RAW_COLOUR_RE" | head -3 | tr '\n' ' '))"
+    printf '%s\n' "- a colour literal in fills/strokes ($(printf '%s' "$code" | grep -Eo "$PAD_RAW_COLOUR_RE" | head -3 | paste -sd ',' -))"
   printf '%s' "$code" | grep -Eq "$PAD_RAW_VALUE_RE" &&
-    printf '%s\n' "- a spacing/radius/type/stroke/opacity literal ($(printf '%s' "$code" | grep -Eo "$PAD_RAW_VALUE_RE" | head -3 | tr '\n' ' '))"
+    printf '%s\n' "- a spacing/radius/type/stroke/opacity literal ($(printf '%s' "$code" | grep -Eo "$PAD_RAW_VALUE_RE" | head -3 | paste -sd ',' -))"
   return 0
 }
 
