@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 — unreleased
+## 1.2.0 — 2026-12-21
 
 The skill now acts during MCP work instead of waiting to be asked, in three stages sized for a
 slow Penpot.
