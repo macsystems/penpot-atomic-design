@@ -7,7 +7,7 @@
 // audit, run it once per top-level board instead.
 const SCOPE_ID = null;
 // lookalikes reads the main instance of every library component — slow on a big library (it can
-// stall the plugin). Leave it off for the per-change audit; switch it on for a full audit. The
+// stall the plugin). Leave it off for the per-change audit; switch it on for the stage-3 audit of every top-level board. The
 // library signatures are cached in `storage` for the rest of the session.
 const OPTS = { lookalikes: false, tokens: true, maxFindings: 60 };
 

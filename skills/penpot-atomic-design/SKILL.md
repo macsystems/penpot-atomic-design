@@ -17,7 +17,7 @@ the others.
 | Task | Path |
 | --- | --- |
 | **Build a new system** | Build order below → `03` tokens → `01` pages → `04` atoms → `05` → `06` → `07`. Use the build checklist. |
-| **Audit an existing file** | Inventory first (`09`, recipe "inventory"), then the checklist in `10`. Report by section, worst first. |
+| **Audit an existing file** | File audit: inventory first (`09`, recipe "inventory"), then the checklist in `10`; for its token and component rows, board-audit every top-level board (stage 3 below). Report by section, worst first. |
 | **Migrate or restructure** (Figma import, name-encoded states, page split) | `06` migration, then `11` before touching any main component that already has copies. |
 | **Answer a single question** | The "Which reference to read" table at the end. |
 | **Any write through MCP** | "Before and after every write" below, `09` before the first call, and `11` before any structural edit. |
@@ -34,7 +34,7 @@ step only references the steps above it:
 - [ ] 6 Organisms                    (05)  layout only, no restyling
 - [ ] 7 Templates, then screens      (01)
 - [ ] 8 Annotations + Foundations page (07)
-- [ ] 9 Audit                        (10)  fix, re-run, repeat until a section passes
+- [ ] 9 File audit                   (10)  fix, re-run, repeat until a section passes
 ```
 
 Close every write with a structural read-back (counts, bindings, names) in a *later* call —
@@ -68,7 +68,17 @@ token fits, ask — new token or deliberate exception — instead of typing the 
 builds the token foundation itself, or makes a deliberate exception, says so in a
 `// atomic-ok: <reason>` comment.
 
-**After the writes — audit the boards you touched:**
+**Two audits.** Both only read and report; fixing is a separate, asked-for step.
+
+| Term | What | Scope | Covers |
+| --- | --- | --- | --- |
+| **Board audit** | `scripts/atomic-audit.js`, one MCP call per board | one board or variant container | the rule table below: token bindings, themes, duplicates, annotations, depth |
+| **File audit** | the checklist in `10`, worked through by reading | the whole file | everything, including what no script sees: page plan, archive, naming vocabulary, variant matrix, handoff, published library |
+
+Stage 3 below runs the board audit on every top-level board — that is still a board audit,
+not the file audit. The "Quick check" at the end is five questions to triage before a file audit.
+
+**After the writes — board-audit the boards you touched:**
 
 Send `scripts/atomic-audit.js` as the code of one `penpot:execute_code` call per changed board
 or variant container, with `SCOPE_ID` set to its id. It reads only, and reports per rule:
@@ -76,7 +86,7 @@ or variant container, with `SCOPE_ID` set to its id. It reads only, and reports 
 | Rule | Means |
 | --- | --- |
 | `duplicate-structure` | The same structure built in two or more places, none of them a component |
-| `lookalike` | A board built like an existing library component's main (full audit only: set `OPTS.lookalikes`; it reads every main and is slow) |
+| `lookalike` | A board built like an existing library component's main (stage 3 only: set `OPTS.lookalikes`; it reads every main and is slow) |
 | `raw-fill`, `raw-stroke` | A colour with no token behind it |
 | `raw-spacing`, `raw-radius`, `raw-type`, `raw-opacity` | Padding/gap, corner radius, text style or opacity with no token |
 | `missing-token` | Bound to a token name no set defines (renamed or deleted) |
@@ -96,7 +106,7 @@ Close with a structural read-back in a later call.
 | --- | --- | --- | --- |
 | 1 | Before each write call | none — reads the code being sent | style literals not bound to tokens |
 | 2 | Once, at the end of a turn that wrote | one call per changed board | the full rule table, on those boards |
-| 3 | After stage 2, if the user says yes | one call per top-level board | the full rule table, page or library wide |
+| 3 | After stage 2, if the user says yes | one call per top-level board | the full rule table, page or library wide (not the file audit) |
 
 Ask the user before stage 3; it can take minutes on a large file.
 
@@ -218,9 +228,10 @@ Each rule exists because breaking it creates a second source of truth that nobod
 8. **Deprecate by archiving, never by deleting**, and only after counting the copies in every
    consuming file. Deleting a main component breaks every copy.
 
-## Quick audit
+## Quick check
 
-Five questions that separate a design system from a pile of boards:
+Five questions that separate a design system from a pile of boards — triage before a file
+audit, not a substitute for it:
 
 1. Does every page have a single stated purpose, and do main components live on the page
    matching their level?

@@ -15,7 +15,7 @@ and reference files — so it works with any agent that reads that format.
 
 | File | Topic |
 | --- | --- |
-| `SKILL.md` | Task router, build checklist, build order, page plan, naming formula, non-negotiables, quick audit |
+| `SKILL.md` | Task router, build checklist, build order, page plan, naming formula, non-negotiables, quick check |
 | `01-file-and-page-structure.md` | Teams → projects → files → pages → boards; the page plan; why main components pin the structure |
 | `02-naming-conventions.md` | The naming formula, slash grouping, layer names, aligning with code, what Penpot does to names |
 | `03-tokens-first.md` | Token types, sets, themes and theme groups, the three tiers, references and maths, DTCG import/export |
@@ -25,10 +25,10 @@ and reference files — so it works with any agent that reads that format.
 | `07-documentation-and-handoff.md` | Annotations, documentation boards, the Foundations page as a living spec, deprecation |
 | `08-libraries-and-publishing.md` | Publishing, consuming, token import vs. token source, library updates, splitting by size, versioning, multi-brand |
 | `09-agent-recipes.md` | MCP operating conditions and recipes: inventory, token foundation, library colours, component registration, variant containers, token binding, audits, review comments |
-| `10-pitfalls-and-audit.md` | The ten expensive mistakes, a table of Penpot-specific traps, and a full audit checklist |
+| `10-pitfalls-and-audit.md` | The ten expensive mistakes, a table of Penpot-specific traps, and the file audit checklist |
 | `11-changing-a-live-system.md` | What changes to a main component do to existing copies, and how to change a system that is in use |
 | `scripts/atomic-audit.js` | Read-only audit for one board, sent as one MCP call: duplicate structures, library lookalikes, unbound values, theme gaps, primitive bindings, missing annotations, depth, scaled copies |
-| `hooks/` (plugin only) | Claude Code hooks: refuse unbound literals, load the skill before the first write, request the audit of changed boards, offer the full audit |
+| `hooks/` (plugin only) | Claude Code hooks: refuse unbound literals, load the skill before the first write, request the audit of changed boards, offer the board audit of every top-level board |
 
 ## Why a Penpot-specific skill
 
@@ -134,8 +134,8 @@ flowchart TD
     more -- "no" --> audit{"Stage 2:<br/>unaudited<br/>writes?"}
     audit -- "yes" --> scoped["Agent audits<br/>touched boards,<br/>fixes its findings"]
     scoped --> more
-    audit -- "no" --> full{"Stage 3:<br/>full audit<br/>offered yet?"}
-    full -- "no" --> q["Agent asks you:<br/>run full audit?"]
+    audit -- "no" --> full{"Stage 3:<br/>all-boards audit<br/>offered yet?"}
+    full -- "no" --> q["Agent asks you:<br/>run all-boards audit?"]
     q -- "yes" --> report["Findings by rule,<br/>worst first"]
     q -- "no" --> done["Done"]
     report --> done
@@ -149,7 +149,7 @@ flowchart TD
 - **Stage 2, after writes:** when the agent is about to finish, it is asked to run
   `scripts/atomic-audit.js` on the boards its writes named and to report the findings.
 - **Stage 3:** after that, the agent asks the user once per session whether to run the slow
-  full audit, board by board.
+  board audit on every top-level board. It is not the file audit, the checklist in `10`.
 
 Reads never trigger the hooks, and any hook failure lets the work continue. State lives per
 session in the plugin's data directory. To switch the hooks off, disable the plugin.

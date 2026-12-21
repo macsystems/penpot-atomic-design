@@ -17,6 +17,10 @@ connected files.
   with its libraries.
 - Two connected tabs of the same file need an explicit session id; active page and selection
   belong to that one tab (`09`, operating conditions).
+- Audit terms: "audit" meant four things. Now: *board audit* (`scripts/atomic-audit.js`, one
+  board per call; stages 2 and 3), *file audit* (the checklist in `10`, whole file, by reading)
+  and *quick check* (the five triage questions, formerly "quick audit"). Stage 3 says it is a
+  board audit of every top-level board, not the file audit (`SKILL.md`, `10`, `README.md`, hook).
 
 ## 1.2.0 — 2026-12-21
 

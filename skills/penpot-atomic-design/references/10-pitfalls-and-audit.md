@@ -2,7 +2,7 @@
 
 ## Contents
 
-The mistakes that cost the most (ten) · Penpot-specific traps · Audit checklist · Scoring
+The mistakes that cost the most (ten) · Penpot-specific traps · File audit checklist · Scoring
 
 ## The mistakes that cost the most
 
@@ -118,9 +118,11 @@ These are behaviours, not opinions. Each one has cost somebody an afternoon.
 | A token and partial opacity on the same fill and stroke | Not expressible; use shape opacity or two shapes |
 | Counting usage from an exported file | Exports may not carry component references; count instances in the live files |
 
-## Audit checklist
+## File audit checklist
 
-Run top to bottom. Each section is worthless if the one above it fails.
+The file audit: the whole file, by reading. The board audit (`scripts/atomic-audit.js`) answers
+only the token and component rows that live on boards; pages, naming vocabulary, variant
+matrices, documentation and handoff need this list. Run top to bottom. Each section is worthless if the one above it fails.
 
 ### Tokens
 
