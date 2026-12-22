@@ -20,8 +20,9 @@ because Penpot fixes plugin-API bugs in patch releases.
 8. Recipe: bind tokens to shapes
 9. Recipe: audit for unbound values
 10. Recipe: read review comments
-11. Working rules for the agent
-12. What agents should not do unsupervised
+11. Recipe: move main components between pages
+12. Working rules for the agent
+13. What agents should not do unsupervised
 
 ## 1. Operating conditions
 
@@ -32,7 +33,9 @@ Most "the API is broken" moments are one of these:
   bridge reports the tab as suspended. Ask the user to bring the tab to the front, then read
   state before doing anything else.
 - **One plugin connection per user.** A second open tab or a second agent session competes for
-  it, and commands can land in the wrong instance. Keep one Penpot tab connected.
+  it, and commands can land in the wrong instance. Keep one Penpot tab connected. When two tabs
+  of the same file are connected anyway, a call without a session id is refused; pass the
+  session id, and remember that the active page and the selection belong to that one tab.
 - **Writes only apply to the active page**, and the user can change the active page at any
   moment. Guard every write batch (see the loop).
 - **Plugin storage is per connection.** Helpers kept in `storage` disappear after a tab reload
@@ -302,7 +305,53 @@ return Promise.all(mine.map(async t => ({
 Map a thread to its element by hit-testing `position` against the shapes on that page and
 taking the smallest match.
 
-## 11. Working rules for the agent
+## 11. Recipe: move main components between pages
+
+Archiving, or putting a component on the page of its level, means moving a main component.
+The plugin API cannot move a shape to another page, and Penpot has no "move to page" menu.
+Cut and paste can: when a main component is cut, its component is marked deleted; pasting the
+main on another page of the same file restores that component under the **same component id
+and main-instance id** (observed on 2.20, source `generate-duplicate-component-change` →
+`prepare-restore-component`). Copies in every connected file keep their link.
+
+| Moved shape | After paste |
+| --- | --- |
+| Main component | Same component id and main-instance id |
+| Variant container | New container id; each variant keeps its component id |
+| Plain board (not a component) | New id |
+
+The rebuild route (instantiate → detach → re-register) is the wrong tool here: it creates new
+component ids, and every existing copy loses its main.
+
+**Before:** count the copies per component in every consuming file (`11`, section 7) and set a
+restore point (`08`, Versioning).
+
+**Moving:**
+
+1. Select the mains. Through MCP: open the source page, then `penpot.selection = shapes` —
+   the user only presses the keys. Selection is per tab: if several tabs are connected, set it
+   in each.
+2. Cut, open the target page, paste. With browser automation (an agent driving its own tab of
+   the file) this runs without the user: layer search → click the hit → Cmd/Ctrl+X → click the
+   target page in the page list → Cmd/Ctrl+V. No clipboard permission prompt was observed.
+3. Paste lands at the page origin (0, 0), on top of whatever is there. Place the pasted
+   boards afterwards (positions only, through MCP) and check for overlaps.
+
+Traps when driving the UI:
+
+- **Shift-click in the layers panel selects a range**, everything between two rows. Use
+  Cmd/Ctrl-click to add single rows, and check the selection before cutting.
+- **Typing while the layer search is closed** sends the letters to the canvas as tool
+  shortcuts. The search icon toggles, and the search stays open across page switches: look
+  before typing.
+
+**After:** read the file back, not the canvas. Through the backend (`get-file`) each component
+must keep its id, `deleted` must be empty, `mainInstancePage` must name the target page, and a
+variant's main must sit inside a variant container. Then count the copies again in every
+consuming file — the numbers must not change. `component.mainInstance()` across pages is slow
+enough to time out on a large file; the backend read is not.
+
+## 12. Working rules for the agent
 
 Give a session these rules up front. Each one prevents a specific failure described above.
 
@@ -319,14 +368,14 @@ Give a session these rules up front. Each one prevents a specific failure descri
 - Return structured data in a stable order, without narration — it is easier to compare
   between runs.
 
-## 12. What agents should not do unsupervised
+## 13. What agents should not do unsupervised
 
 - **Delete anything.** A deleted main component breaks every copy in every connected file.
   Count usage first (`11`), propose, let a human confirm.
 - **Bulk rename published assets.** Renames ripple into every consuming file.
 - **Restructure main components that already have copies.** See `11`; it needs a plan.
-- **Restructure pages.** Shapes cannot be moved between pages; the rebuild path (instantiate →
-  detach → re-register on the target page) creates new components and loses history.
+- **Rebuild main components to move them between pages.** Instantiate → detach → re-register
+  creates new components and orphans every copy. Move by cut and paste (section 11).
 - **Accept library updates in a consuming file.** The update takes all pending changes, not
   only the agent's.
 - **Trust an export as verification.** Export is best-effort, fails for unrelated reasons and

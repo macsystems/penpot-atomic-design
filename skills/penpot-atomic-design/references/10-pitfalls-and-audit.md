@@ -2,7 +2,7 @@
 
 ## Contents
 
-The mistakes that cost the most (ten) · Penpot-specific traps · Audit checklist · Scoring
+The mistakes that cost the most (ten) · Penpot-specific traps · How the board audit judges structure · File audit checklist · Scoring
 
 ## The mistakes that cost the most
 
@@ -91,7 +91,7 @@ These are behaviours, not opinions. Each one has cost somebody an afternoon.
 | Trap | What actually happens |
 | --- | --- |
 | Deleting a page with main components on it | The components die with the page, and every copy in every connected file loses its main |
-| Expecting shapes to move between pages | They do not. Rebuild on the target page (instantiate → detach → re-register) |
+| Moving a main component to another page | No API or menu for it. Cut and paste keeps the component id and its copies; rebuilding on the target page orphans every copy (`09`, section 11) |
 | Editing a component whose main sits on another page | Refused outright. Open that page first |
 | A new token set that seems to do nothing | Sets start inactive, and references into an inactive set resolve to nothing |
 | Two sets defining the same token name | The set later in the list wins. Silent, and hard to spot |
@@ -118,9 +118,45 @@ These are behaviours, not opinions. Each one has cost somebody an afternoon.
 | A token and partial opacity on the same fill and stroke | Not expressible; use shape opacity or two shapes |
 | Counting usage from an exported file | Exports may not carry component references; count instances in the live files |
 
-## Audit checklist
+## How the board audit judges structure
 
-Run top to bottom. Each section is worthless if the one above it fails.
+`duplicate-structure` and `lookalike` compare *structure*: shape types, layout direction and
+children, three levels deep. Text, colour and names are ignored. A copy of a component counts as
+one building block, and which component it copies is part of the comparison. Arranging your own
+components is a design decision; the audit respects it.
+
+```mermaid
+flowchart TD
+  S["Board, not a component"] --> Q1{"Made of copies?"}
+  Q1 -- no --> Q4{"Built like a main<br/>or another board?"}
+  Q4 -- yes --> L2["lookalike or<br/>duplicate"]
+  Q4 -- no --> N["No finding"]
+  Q1 -- yes --> Q2{"Visible box?"}
+  Q2 -- "yes: tile" --> Q5{"Same frame<br/>elsewhere?"}
+  Q5 -- yes --> D["duplicate-structure"]
+  Q5 -- no --> N2["No finding"]
+  Q2 -- "no: layout" --> Q3{"Same parts<br/>as a main?"}
+  Q3 -- yes --> L["lookalike"]
+  Q3 -- no --> OK["Composition:<br/>no lookalike"]
+```
+
+| Board | Built from | Finding |
+| --- | --- | --- |
+| A row of 4 × `data/tide-marker` | its own component | none — a composition, not a navigation bar |
+| A row of 4 × `nav/item` outside `nav/bar` | the bar's own building blocks | `lookalike` of `nav/bar` |
+| Title, text and a row of two paths, like `card/stat` | loose shapes | `lookalike` of `card/stat` |
+| 11 filled tiles, each around a different icon copy | one frame built 11 times | `duplicate-structure` |
+| A row of chips and a row of day tiles, both layout only | different components | none |
+
+Variants of one component count as the same building block, so a selected and an unselected
+tile still match. Before 1.2.1 every copy counted as an anonymous block, and any row of four
+copies looked like a navigation bar.
+
+## File audit checklist
+
+The file audit: the whole file, by reading. The board audit (`scripts/atomic-audit.js`) answers
+only the token and component rows that live on boards; pages, naming vocabulary, variant
+matrices, documentation and handoff need this list. Run top to bottom. Each section is worthless if the one above it fails.
 
 ### Tokens
 

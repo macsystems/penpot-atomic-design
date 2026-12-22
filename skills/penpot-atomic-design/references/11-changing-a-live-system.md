@@ -111,8 +111,9 @@ type and hierarchy level across variants (`06`).
 Count first, through instances, in every file that consumes the library:
 
 - Count copies by the component they point at (`shape.component()` in the plugin API, the
-  component id in the file data) — never by layer name or by searching an exported file, which
-  may not carry component references at all.
+  component id in the file data) — never by layer name. An exported file carries component
+  references only if it was exported **with** its libraries (see `08`, Backups); one exported
+  without them has every library copy detached and counts zero.
 - The library listing shows a variant group as one entry; count each variant through the
   container (`variants.variantComponents()`).
 - Then deprecate as described in `07`: annotate, prefix, archive, announce — and remove only

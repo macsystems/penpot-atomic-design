@@ -11,11 +11,58 @@ documented, and what does Penpot do differently from the tool the team came from
 The skill follows the open `SKILL.md` convention — a directory with a Markdown entry point
 and reference files — so it works with any agent that reads that format.
 
+## Is it for you?
+
+| Good fit | Look elsewhere |
+| --- | --- |
+| You build or maintain a design system **in Penpot** (tokens, components, variants, libraries) | You only need the Penpot MCP connection set up |
+| A file has grown into loose boards and you want structure, names and tokens back | You want design-to-code export on its own |
+| An agent changes Penpot through the MCP server and should not break the system while doing it | You work in Figma and stay there |
+| You move a Figma-shaped system into Penpot | |
+
+Without a Penpot MCP connection the skill still answers questions and reviews what you
+describe; with one, the agent can read the file and run the checks below itself.
+
+## First run
+
+1. **Install** it — [as a plugin or a plain folder](#installation).
+2. **Connect Penpot** (optional) — [Penpot MCP](https://help.penpot.app/mcp/), the file open
+   in one browser tab.
+3. **Check before you change anything.** These only read, cheapest first:
+
+   | Check | Ask the agent | Takes | Tells you |
+   | --- | --- | --- | --- |
+   | **Quick check** | "Run the quick check on this file." | a minute, no Penpot call needed | whether this is a design system or a pile of boards |
+   | **Inventory** | "Take an inventory of this file." | one MCP call | pages, components, token sets, themes, libraries |
+   | **Board audit** | "Board-audit the button and one screen." | one MCP call per board | unbound colours/spacing, theme gaps, duplicates, missing annotations |
+   | **File audit** | "Do a file audit, worst section first." | long on a large file | the whole checklist in `10`, including pages, naming, variants, handoff |
+
+   Start with the first two; run board audits on two or three typical boards; leave the
+   file audit for when the worst findings are fixed.
+
+4. **Pick the next step** from what the checks found:
+
+   | Finding | Means | Next step | Read |
+   | --- | --- | --- | --- |
+   | Empty file, or no token sets at all | No system yet | Follow the build checklist in `SKILL.md`, tokens first | `03`, then `01`, `04` |
+   | Tokens exist, boards show `raw-fill`, `raw-spacing`, … | Values are typed, not bound | Bind tokens, board by board | `03`, `09` §8 |
+   | `theme-gap`, `primitive-binding` | Dark mode or a second brand will break | Fix the semantic tier, then rebind | `03` (tiers, themes) |
+   | Several buttons, `duplicate-structure`, `lookalike` | The same building blocks assembled twice (a composition of your own components is not flagged) | Merge into one component; count copies first | `05`, `10`, `11` |
+   | Names like `Button Primary Hover`, `Rectangle 23` | State encoded in names | Rename sweep — highest return per hour | `02` |
+   | States as separate components (often a Figma import) | Not yet variants | Variant migration | `06` |
+   | Main components on the wrong pages, no page plan | Structure | Page plan; move mains by cut and paste | `01`, `09` §11 |
+   | System and product designs in one file | No reusable library | Split and publish a library; back up with libraries | `08` |
+   | `no-annotation` | Works, but will be misused | Annotations, starting with the most used | `07` |
+   | Quick check and board audits clean | Probably healthy | File audit to confirm | `10` |
+
+   Before any change to a library whose components already have copies, read `11` and set a
+   restore point — MCP writes have no undo.
+
 ## What it covers
 
 | File | Topic |
 | --- | --- |
-| `SKILL.md` | Task router, build checklist, build order, page plan, naming formula, non-negotiables, quick audit |
+| `SKILL.md` | Task router, build checklist, build order, page plan, naming formula, non-negotiables, quick check |
 | `01-file-and-page-structure.md` | Teams → projects → files → pages → boards; the page plan; why main components pin the structure |
 | `02-naming-conventions.md` | The naming formula, slash grouping, layer names, aligning with code, what Penpot does to names |
 | `03-tokens-first.md` | Token types, sets, themes and theme groups, the three tiers, references and maths, DTCG import/export |
@@ -25,10 +72,10 @@ and reference files — so it works with any agent that reads that format.
 | `07-documentation-and-handoff.md` | Annotations, documentation boards, the Foundations page as a living spec, deprecation |
 | `08-libraries-and-publishing.md` | Publishing, consuming, token import vs. token source, library updates, splitting by size, versioning, multi-brand |
 | `09-agent-recipes.md` | MCP operating conditions and recipes: inventory, token foundation, library colours, component registration, variant containers, token binding, audits, review comments |
-| `10-pitfalls-and-audit.md` | The ten expensive mistakes, a table of Penpot-specific traps, and a full audit checklist |
+| `10-pitfalls-and-audit.md` | The ten expensive mistakes, a table of Penpot-specific traps, and the file audit checklist |
 | `11-changing-a-live-system.md` | What changes to a main component do to existing copies, and how to change a system that is in use |
 | `scripts/atomic-audit.js` | Read-only audit for one board, sent as one MCP call: duplicate structures, library lookalikes, unbound values, theme gaps, primitive bindings, missing annotations, depth, scaled copies |
-| `hooks/` (plugin only) | Claude Code hooks: refuse unbound literals, load the skill before the first write, request the audit of changed boards, offer the full audit |
+| `hooks/` (plugin only) | Claude Code hooks: refuse unbound literals, load the skill before the first write, request the audit of changed boards, offer the board audit of every top-level board |
 
 ## Why a Penpot-specific skill
 
@@ -134,8 +181,8 @@ flowchart TD
     more -- "no" --> audit{"Stage 2:<br/>unaudited<br/>writes?"}
     audit -- "yes" --> scoped["Agent audits<br/>touched boards,<br/>fixes its findings"]
     scoped --> more
-    audit -- "no" --> full{"Stage 3:<br/>full audit<br/>offered yet?"}
-    full -- "no" --> q["Agent asks you:<br/>run full audit?"]
+    audit -- "no" --> full{"Stage 3:<br/>all-boards audit<br/>offered yet?"}
+    full -- "no" --> q["Agent asks you:<br/>run all-boards audit?"]
     q -- "yes" --> report["Findings by rule,<br/>worst first"]
     q -- "no" --> done["Done"]
     report --> done
@@ -149,7 +196,7 @@ flowchart TD
 - **Stage 2, after writes:** when the agent is about to finish, it is asked to run
   `scripts/atomic-audit.js` on the boards its writes named and to report the findings.
 - **Stage 3:** after that, the agent asks the user once per session whether to run the slow
-  full audit, board by board.
+  board audit on every top-level board. It is not the file audit, the checklist in `10`.
 
 Reads never trigger the hooks, and any hook failure lets the work continue. State lives per
 session in the plugin's data directory. To switch the hooks off, disable the plugin.
@@ -165,7 +212,8 @@ reference into an inactive set resolves to nothing rather than breaking.
 `skills/penpot-atomic-design/evals/` holds three test cases in the layout `claude plugin eval`
 reads. From the skill directory, `claude plugin eval .` runs each case with and without the
 skill (real, billed model runs). `tests/hooks.test.sh` runs the hook scenarios offline
-(needs `bash` and `jq`).
+(needs `bash` and `jq`); `node tests/audit.test.mjs` runs `atomic-audit.js` against a mocked
+plugin API.
 
 ## Contributing
 

@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.2.1 — 2026-12-22
+
+Corrections from moving main components in a live library with several hundred copies in
+connected files.
+
+- Moving main components between pages: the skill advised rebuilding them on the target page
+  (instantiate → detach → re-register), which creates new components and orphans every copy.
+  Cut and paste keeps the component id and the main-instance id; copies stay linked. New
+  recipe in `09` (section 11), with checks before and after, browser-automation steps and UI
+  traps (Shift-click selects a range; typing with the layer search closed fires canvas
+  shortcuts). `01`, `10` and the "unsupervised" list in `09` are corrected.
+- Backups (`08`): an export without libraries detaches every library copy, so a restore
+  brings back boards, not instances. Export with libraries and prove the restore once.
+- Counting copies (`07`, `11`): an export carries component references only when exported
+  with its libraries.
+- Two connected tabs of the same file need an explicit session id; active page and selection
+  belong to that one tab (`09`, operating conditions).
+- Audit terms: "audit" meant four things. Now: *board audit* (`scripts/atomic-audit.js`, one
+  board per call; stages 2 and 3), *file audit* (the checklist in `10`, whole file, by reading)
+  and *quick check* (the five triage questions, formerly "quick audit"). Stage 3 says it is a
+  board audit of every top-level board, not the file audit (`SKILL.md`, `10`, `README.md`, hook).
+- Board audit, `lookalike` and `duplicate-structure`: every component copy counted as one
+  anonymous block, so any row of four copies looked like a navigation bar — six false alarms
+  in a live library (tide markers, UV slots, pollen days, documentation rows). A copy now counts
+  as the component it copies (variants of one component count as one). A layout-only container
+  is compared by which components it arranges; a visible box (tile, chip) by its own build, so
+  cloned tiles around different icons are still found. A row of your own components is a
+  design choice and is not flagged. Diagram and examples in `10`; offline test
+  `tests/audit.test.mjs`. The lookalike cache in `storage` is versioned and rebuilds once.
+- README: "Is it for you?" and "First run" for first-time users — which checks to run first,
+  cheapest first, and a decision matrix from finding to next step and reference.
+
 ## 1.2.0 — 2026-12-21
 
 The skill now acts during MCP work instead of waiting to be asked, in three stages sized for a

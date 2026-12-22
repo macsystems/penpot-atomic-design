@@ -96,9 +96,12 @@ Two practical consequences:
 
 - **Writes only happen on the active page.** Editing a main component that sits on another
   page fails outright, whether you are clicking or scripting. Open the page first.
-- **Shapes do not move between pages.** There is no move-to-page operation that preserves a
-  component. Rebuild on the target page (instantiate → detach → re-register) and then remove
-  the old page, or keep the component where it was created.
+- **Main components move between pages only by cut and paste.** Neither the plugin API nor
+  a menu entry moves a shape to another page. Cut (Cmd/Ctrl+X) and paste (Cmd/Ctrl+V) on the
+  target page keeps the component: paste restores the cut main under the same component id,
+  so copies in every connected file stay linked. Never rebuild instead (instantiate → detach →
+  re-register): that creates new components and orphans every existing copy. Recipe and
+  checks in `references/09-agent-recipes.md`, section 11.
 
 ## Templates and screens
 

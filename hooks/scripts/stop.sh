@@ -2,8 +2,8 @@
 # Stop, after Penpot writes in this session:
 # Stage 2 — writes since the last successful audit: ask once per write state for the audit of the
 #           boards those writes named. Runs autonomously; only the changed boards, so it stays cheap.
-# Stage 3 — once the stage-2 audit is done: ask once per session whether the user wants the full
-#           audit (every board of the page or library). It is slow, so the user decides.
+# Stage 3 — once the stage-2 audit is done: ask once per session whether the user wants the board
+#           audit of every top-level board of the page or library. It is slow, so the user decides.
 # A stop that follows a block (stop_hook_active) skips stage 2, so a chain cannot loop; stage 3
 # still comes then, because it is guarded by its own once-per-session file. Any error lets the
 # agent stop.
@@ -44,10 +44,11 @@ fi
 
 [ -f "$dir/full-asked" ] && exit 0
 touch "$dir/full-asked"
-block "Atomic Design, stage 3: the changed boards are audited. The full audit (every top-level board
-of the page, or of every component page) is slow in Penpot, so the user decides whether it runs.
+block "Atomic Design, stage 3: the changed boards are audited. The board audit of every top-level board
+(of the page, or of every component page) is slow in Penpot, so the user decides whether it runs.
+It is not the file audit (checklist in references/10); say so if the user asks whether the file is healthy.
 
-Ask the user now with one question (AskUserQuestion): run the full audit now, or skip it for this
+Ask the user now with one question (AskUserQuestion): run the board audit of every top-level board now, or skip it for this
 session? If yes: run $script once per top-level board (SCOPE_ID per board, not the whole page in
 one call, OPTS.lookalikes = true), collect the findings, and report them grouped by rule, worst first. Change nothing
 unasked. If no: finish normally."
