@@ -127,17 +127,17 @@ components is a design decision; the audit respects it.
 
 ```mermaid
 flowchart TD
-  B["Board outside any component"] --> Q1{"Built from copies<br/>of components?"}
-  Q1 -- "no, loose shapes" --> R1["Compared by its shapes"]
-  Q1 -- yes --> Q2{"Visible box<br/>(fill or stroke)?"}
-  Q2 -- "yes — a tile, a chip" --> R2["Compared by its own build.<br/>11 tiles around 11 different icons<br/>= one tile built 11 times<br/><b>duplicate-structure</b>"]
-  Q2 -- "no — layout only" --> R3["Compared by WHICH components it arranges"]
-  R3 --> Q3{"Same building blocks<br/>as a library main?"}
-  Q3 -- "yes: 4 × nav/item" --> L["<b>lookalike</b> of nav/bar —<br/>use the component"]
-  Q3 -- "no: 4 × tide-marker" --> OK["Composition. No finding:<br/>the design choice is respected"]
-  R1 --> Q4{"Same shapes as a main<br/>or as another board?"}
-  Q4 -- yes --> L2["<b>lookalike</b> or <b>duplicate-structure</b>"]
+  S["Board, not a component"] --> Q1{"Made of copies?"}
+  Q1 -- no --> Q4{"Built like a main<br/>or another board?"}
+  Q4 -- yes --> L2["lookalike or<br/>duplicate"]
   Q4 -- no --> N["No finding"]
+  Q1 -- yes --> Q2{"Visible box?"}
+  Q2 -- "yes: tile" --> Q5{"Same frame<br/>elsewhere?"}
+  Q5 -- yes --> D["duplicate-structure"]
+  Q5 -- no --> N2["No finding"]
+  Q2 -- "no: layout" --> Q3{"Same parts<br/>as a main?"}
+  Q3 -- yes --> L["lookalike"]
+  Q3 -- no --> OK["Composition:<br/>no lookalike"]
 ```
 
 | Board | Built from | Finding |
