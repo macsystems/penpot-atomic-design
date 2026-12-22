@@ -47,7 +47,7 @@ describe; with one, the agent can read the file and run the checks below itself.
    | Empty file, or no token sets at all | No system yet | Follow the build checklist in `SKILL.md`, tokens first | `03`, then `01`, `04` |
    | Tokens exist, boards show `raw-fill`, `raw-spacing`, … | Values are typed, not bound | Bind tokens, board by board | `03`, `09` §8 |
    | `theme-gap`, `primitive-binding` | Dark mode or a second brand will break | Fix the semantic tier, then rebind | `03` (tiers, themes) |
-   | Several buttons, `duplicate-structure`, `lookalike` | Duplicates of one concept | Merge into one component; count copies first | `05`, `11` |
+   | Several buttons, `duplicate-structure`, `lookalike` | The same building blocks assembled twice (a composition of your own components is not flagged) | Merge into one component; count copies first | `05`, `10`, `11` |
    | Names like `Button Primary Hover`, `Rectangle 23` | State encoded in names | Rename sweep — highest return per hour | `02` |
    | States as separate components (often a Figma import) | Not yet variants | Variant migration | `06` |
    | Main components on the wrong pages, no page plan | Structure | Page plan; move mains by cut and paste | `01`, `09` §11 |
@@ -212,7 +212,8 @@ reference into an inactive set resolves to nothing rather than breaking.
 `skills/penpot-atomic-design/evals/` holds three test cases in the layout `claude plugin eval`
 reads. From the skill directory, `claude plugin eval .` runs each case with and without the
 skill (real, billed model runs). `tests/hooks.test.sh` runs the hook scenarios offline
-(needs `bash` and `jq`).
+(needs `bash` and `jq`); `node tests/audit.test.mjs` runs `atomic-audit.js` against a mocked
+plugin API.
 
 ## Contributing
 

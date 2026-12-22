@@ -25,13 +25,18 @@ const walk = (s, fn, depth = 0) => {
 };
 
 // Structural signature: shape types, layout kind and child structure, three levels deep. Text
-// content, names and colours are ignored; a component copy is one opaque "C". Two boards with
-// the same signature are the same thing built twice.
-const sig = (s, d = 0) => {
-  if (isCopyRoot(s)) return 'C';
+// content, names and colours are ignored. Two boards with the same signature are the same thing
+// built twice.
+// A component copy is one opaque "C" — or, with `ident`, "C:" plus the component it copies
+// (variants of one component share path and name, so a state change keeps the signature). With
+// identity, a row of four tide markers no longer matches a row of four navigation items: both
+// are compositions of their own components, a design choice, not a rebuild.
+const compKey = s => { const c = s.component(); return c ? [c.path, c.name].filter(Boolean).join('/') : '?'; };
+const sig = (s, d = 0, ident = false) => {
+  if (isCopyRoot(s)) return ident ? 'C:' + compKey(s) : 'C';
   if (s.type === 'text') return 'T';
   const layout = s.flex ? 'f' + s.flex.dir[0] : s.grid ? 'g' : '';
-  const inner = d < 3 ? kids(s).map(c => sig(c, d + 1)) : [];
+  const inner = d < 3 ? kids(s).map(c => sig(c, d + 1, ident)) : [];
   return s.type[0] + layout + (inner.length ? '[' + inner.join(',') + ']' : '');
 };
 
@@ -57,9 +62,12 @@ const findings = [];
 const add = (rule, shape, detail) => findings.push({ rule, id: shape.id, name: shape.name, detail });
 
 // 1. duplicate-structure: one structure built in two or more places instead of as a component.
+// A visible box (fill or stroke) is judged by its own build: eleven tiles around eleven different
+// icons are one tile built eleven times. A layout-only container is judged by what it arranges:
+// a row of tide markers and a row of chips are two compositions, not one structure twice.
 const bySig = new Map();
 for (const s of candidates) {
-  const k = sig(s);
+  const k = sig(s, 0, !visibleBox(s));
   if (!bySig.has(k)) bySig.set(k, new Map());
   const paths = bySig.get(k);
   const rp = relPath(s);
@@ -73,25 +81,27 @@ for (const paths of bySig.values()) {
 
 // 2. lookalike: a board built like an existing library component's main. Small structures (a box
 // with a label) match half the library, so only signatures of five shapes or more count.
+// Signatures carry component identity: only a board built from the same building blocks as the
+// main (or from the same loose shapes) is a lookalike; arranging other components is not.
 const nodes = k => k.split(/[\[\],]/).filter(Boolean).length;
 if (OPTS.lookalikes) {
   const comps = penpot.library.local.components;
   const cache = storage.atomicAuditLibSig;
-  let libSig = cache && cache.count === comps.length ? cache.map : null;
+  let libSig = cache && cache.v === 2 && cache.count === comps.length ? cache.map : null;
   if (!libSig) {
     libSig = new Map();
     for (const c of comps) {
       const m = c.mainInstance();
       if (!m || kids(m).length === 0) continue;
-      const k = sig(m);
+      const k = sig(m, 0, true);
       if (nodes(k) < 5) continue;
       if (!libSig.has(k)) libSig.set(k, []);
       libSig.get(k).push([c.path, c.name].filter(Boolean).join(' / '));
     }
-    storage.atomicAuditLibSig = { count: comps.length, map: libSig };
+    storage.atomicAuditLibSig = { v: 2, count: comps.length, map: libSig };
   }
   for (const s of candidates) {
-    const hit = libSig.get(sig(s));
+    const hit = libSig.get(sig(s, 0, true));
     if (hit) add('lookalike', s, `built like library component ${hit.slice(0, 3).join(', ')}`);
   }
 }

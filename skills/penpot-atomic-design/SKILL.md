@@ -85,8 +85,8 @@ or variant container, with `SCOPE_ID` set to its id. It reads only, and reports 
 
 | Rule | Means |
 | --- | --- |
-| `duplicate-structure` | The same structure built in two or more places, none of them a component |
-| `lookalike` | A board built like an existing library component's main (stage 3 only: set `OPTS.lookalikes`; it reads every main and is slow) |
+| `duplicate-structure` | The same structure built in two or more places, none of them a component. A layout-only container counts by which components it arranges, so two different compositions are not a duplicate (`10`) |
+| `lookalike` | A board built from the same building blocks (or loose shapes) as an existing library component's main. A row of your own components is a composition, not a lookalike (stage 3 only: set `OPTS.lookalikes`; it reads every main and is slow) |
 | `raw-fill`, `raw-stroke` | A colour with no token behind it |
 | `raw-spacing`, `raw-radius`, `raw-type`, `raw-opacity` | Padding/gap, corner radius, text style or opacity with no token |
 | `missing-token` | Bound to a token name no set defines (renamed or deleted) |

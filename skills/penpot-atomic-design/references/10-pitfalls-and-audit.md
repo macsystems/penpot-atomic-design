@@ -2,7 +2,7 @@
 
 ## Contents
 
-The mistakes that cost the most (ten) · Penpot-specific traps · File audit checklist · Scoring
+The mistakes that cost the most (ten) · Penpot-specific traps · How the board audit judges structure · File audit checklist · Scoring
 
 ## The mistakes that cost the most
 
@@ -117,6 +117,40 @@ These are behaviours, not opinions. Each one has cost somebody an afternoon.
 | Accepting the library update banner | Takes every pending change, not only yours, and re-lays out screens |
 | A token and partial opacity on the same fill and stroke | Not expressible; use shape opacity or two shapes |
 | Counting usage from an exported file | Exports may not carry component references; count instances in the live files |
+
+## How the board audit judges structure
+
+`duplicate-structure` and `lookalike` compare *structure*: shape types, layout direction and
+children, three levels deep. Text, colour and names are ignored. A copy of a component counts as
+one building block, and which component it copies is part of the comparison. Arranging your own
+components is a design decision; the audit respects it.
+
+```mermaid
+flowchart TD
+  B["Board outside any component"] --> Q1{"Built from copies<br/>of components?"}
+  Q1 -- "no, loose shapes" --> R1["Compared by its shapes"]
+  Q1 -- yes --> Q2{"Visible box<br/>(fill or stroke)?"}
+  Q2 -- "yes — a tile, a chip" --> R2["Compared by its own build.<br/>11 tiles around 11 different icons<br/>= one tile built 11 times<br/><b>duplicate-structure</b>"]
+  Q2 -- "no — layout only" --> R3["Compared by WHICH components it arranges"]
+  R3 --> Q3{"Same building blocks<br/>as a library main?"}
+  Q3 -- "yes: 4 × nav/item" --> L["<b>lookalike</b> of nav/bar —<br/>use the component"]
+  Q3 -- "no: 4 × tide-marker" --> OK["Composition. No finding:<br/>the design choice is respected"]
+  R1 --> Q4{"Same shapes as a main<br/>or as another board?"}
+  Q4 -- yes --> L2["<b>lookalike</b> or <b>duplicate-structure</b>"]
+  Q4 -- no --> OK
+```
+
+| Board | Built from | Finding |
+| --- | --- | --- |
+| A row of 4 × `data/tide-marker` | its own component | none — a composition, not a navigation bar |
+| A row of 4 × `nav/item` outside `nav/bar` | the bar's own building blocks | `lookalike` of `nav/bar` |
+| Title, text and a row of two paths, like `card/stat` | loose shapes | `lookalike` of `card/stat` |
+| 11 filled tiles, each around a different icon copy | one frame built 11 times | `duplicate-structure` |
+| A row of chips and a row of day tiles, both layout only | different components | none |
+
+Variants of one component count as the same building block, so a selected and an unselected
+tile still match. Before 1.2.1 every copy counted as an anonymous block, and any row of four
+copies looked like a navigation bar.
 
 ## File audit checklist
 
