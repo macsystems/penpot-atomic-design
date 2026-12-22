@@ -137,7 +137,7 @@ flowchart TD
   Q3 -- "no: 4 × tide-marker" --> OK["Composition. No finding:<br/>the design choice is respected"]
   R1 --> Q4{"Same shapes as a main<br/>or as another board?"}
   Q4 -- yes --> L2["<b>lookalike</b> or <b>duplicate-structure</b>"]
-  Q4 -- no --> OK
+  Q4 -- no --> N["No finding"]
 ```
 
 | Board | Built from | Finding |
