@@ -1,5 +1,47 @@
 # Changelog
 
+## 1.3.0 — 2026-12-27
+
+Lessons from building screens from a finished prototype: the build looked right and still needed
+several audit and repair rounds. The defects sat where the skill did not look — in copies, on
+screens, and in builds that ran loaded code past the stage-1 hook.
+
+- New `references/12-building-from-a-design-source.md` and a task path in `SKILL.md`: read the
+  source as data, map every value and element to a token, a type role, a component or a variant
+  before the first write, ask once about whatever has no match, express differences between form
+  factors as variants or layout instead of scaled copies, and finish on six checks instead of
+  "looks like the source".
+- New `scripts/atomic-build.js`: token-bound builders, installed once per plugin connection
+  (`storage.atomicBuild`). Boards, texts and copies take token names instead of values; a name no
+  set defines throws before anything is created. Every call ends in a receipt with the boards it
+  created, its bindings and its declared exceptions. Bindings are confirmed in a later call
+  (`verify()`), and `rebind()` applies only those that did not land. Offline test
+  `tests/build.test.mjs`.
+- Board audit, copies: new rule `style-override`. Every copy is compared with the shape Penpot
+  links it to (`componentRefShape`), nested copies included; a copy nested in a main is compared
+  with the main of its own component. Reported: a raw colour, a binding the main has and the copy
+  lost, another type role or font size, other spacing, radius, opacity or stroke width. Not
+  reported: text, visibility, a swapped or switched nested copy, the copy's size, and a colour
+  bound to another token. Before, copies were skipped altogether.
+- Board audit, geometry: new rules `overflow` (a flex board whose content does not fit, a text
+  that needs more than its fixed box), `clipped` (a text cut by its clipping board, a shape
+  entirely outside it) and `text-overlap`. They look inside copies. Scrolling content is skipped:
+  a column that fills its height, or a board named `scroll`, `carousel`, `viewport`, `marquee`
+  or `ticker`.
+- Board audit, fixes: `scaled-copy` and `unscaled-stroke` now require a copy scaled as a whole —
+  a stretched copy (a button filling its row) was reported before. `unscaled-stroke` is listed in
+  `SKILL.md`. Token definitions are read once and kept in `storage` per file instead of once per
+  bound token per board: about four times faster per board on a library with 800 tokens.
+- Hooks: stage 2 takes the boards to audit from build receipts in the tool response; ids in the
+  code of a call are only the fallback. A build that ran stored or loaded code named no board
+  before, or a file id. The pre-flight message points to `12` and to the builder.
+- `09`: plugin `storage` was seen to survive a switch to another file in the same tab, so caches
+  there are keyed by file; auditing many boards in one call needs a time budget. `10`: decision
+  diagram and examples for copies and geometry, three new traps, two new checklist rows. `05`,
+  `11`: what a copy may change, and that style written on a copy was reset by a library update
+  while a variant switch survived.
+- `evals/`: a fourth case, `maps-design-source-before-building`.
+
 ## 1.2.1 — 2026-12-22
 
 Corrections from moving main components in a live library with several hundred copies in

@@ -13,6 +13,10 @@ PAD_WRITE_RE='\.(clone|remove|appendChild|insertChild|instance|detach|swapCompon
 PAD_AUDIT_MARK='atomic-audit'
 PAD_AUDIT_RESULT_RE='audit[^A-Za-z0-9]{1,12}atomic-audit'
 
+# A build receipt in a tool response (scripts/atomic-build.js): `receipt` names the script, `boards`
+# lists the ids of the outermost boards the call created.
+PAD_RECEIPT_RE='receipt[^A-Za-z0-9]{1,12}atomic-build'
+
 # Stage-1 lint: style values written as literals into a write call. A literal is fine when the same
 # call binds tokens (applyToken/applyToShapes), when it is zero, or when the code says why with an
 # `atomic-ok:` comment (token foundations, deliberate exceptions).
@@ -55,6 +59,14 @@ pad_is_audit() { printf '%s' "$1" | head -c 400 | grep -q "$PAD_AUDIT_MARK"; }
 # True when a tool response carries the audit's result. A failed or timed-out audit call returns an
 # error text instead, so it does not count as an audit.
 pad_audit_succeeded() { printf '%s' "$1" | head -c 4000 | grep -Eq "$PAD_AUDIT_RESULT_RE"; }
+
+# pad_receipt_boards <tool response> — the board ids a build receipt names, one per line; nothing
+# when the response carries no receipt. A build usually runs code that is stored or loaded
+# elsewhere, so the ids in the call's own code say little; the receipt says what was built.
+pad_receipt_boards() {
+  printf '%s' "$1" | head -c 60000 | grep -Eq "$PAD_RECEIPT_RE" || return 0
+  printf '%s' "$1" | head -c 60000 | grep -Eo 'boards[^]]*\]' | head -n 1 | grep -Eo "$PAD_UUID_RE"
+}
 
 # True when the transcript shows the skill was loaded: a Skill call naming it, or a read of its
 # SKILL.md. The transcript is written asynchronously, so a load in the current turn can be missing;

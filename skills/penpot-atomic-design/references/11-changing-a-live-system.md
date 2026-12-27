@@ -105,6 +105,11 @@ type and hierarchy level across variants (`06`).
   right may jump. Read geometry before and compare after, relative to each screen.
 - **Structural changes may still not arrive** in existing copies after the update; a fresh
   instance or a deliberate `resetOverrides()` is the remaining path.
+- **Style written on a copy may not survive it.** On 2.20, accepting an update re-applied the
+  main's typography tokens to copies and reset the font sizes written on them; copies that had
+  been switched to another variant kept their choice. A difference that must hold belongs in a
+  variant (`12`, section 5), and `style-override` in the board audit finds the copies at risk
+  before the update does.
 
 ## 7. Removing a component
 
