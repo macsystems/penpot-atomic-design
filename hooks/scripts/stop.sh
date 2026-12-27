@@ -25,17 +25,31 @@ block() { jq -n --arg r "$1" '{decision: "block", reason: $r}'; }
 if [ "$writes" -gt "$audited" ]; then
   [ "$chained" != "true" ] && [ "$writes" -gt "$asked" ] || exit 0
   printf '%s' "$writes" >"$dir/asked"
+  built=$(sed 's/^/   - /' "$dir/built" 2>/dev/null)
   touched=$(sed 's/^/   - /' "$dir/touched" 2>/dev/null)
+  if [ -n "$built" ]; then
+    ids="Boards your build receipts named:
+$built"
+    [ -n "$touched" ] && ids="$ids
+   Ids named in other write calls (not every id is a board):
+$touched"
+    confirm="
+   First confirm that the bindings landed: return storage.atomicBuild.verify() — and
+   storage.atomicBuild.rebind() for whatever it lists as missing, then verify again."
+  else
+    ids="Ids named in your write calls:
+${touched:-   (none recorded — use the ids of the boards you changed)}
+   Not every id is a board; use the outermost board or variant container you worked on."
+    confirm=""
+  fi
   block "Atomic Design, stage 2: Penpot was changed in this session ($((writes - audited)) write call(s) since the last audit) and the result has not been audited.
 
 Audit the boards you changed before you finish:
 1. Read $script and send it as the code of one execute_code call per changed board or variant
-   container, with SCOPE_ID set to its id. Ids named in your write calls:
-${touched:-   (none recorded — use the ids of the boards you changed)}
-   Not every id is a board; use the outermost board or variant container you worked on.
-2. Fix what your change caused: duplicate structures, raw values, theme gaps,
-   primitive bindings, scaled copies. Findings that predate your change: list them for the user,
-   do not fix them unasked.
+   container, with SCOPE_ID set to its id. $ids$confirm
+2. Fix what your change caused: duplicate structures, raw values, theme gaps, primitive bindings,
+   style overrides on copies, scaled copies, content that overflows, is cut off or overlaps.
+   Findings that predate your change: list them for the user, do not fix them unasked.
 3. Report the counts per rule in your answer.
 
 If Penpot is not connected right now, say that the audit is still open instead."

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # PostToolUse (Penpot execute_code): count writes and remember the write count at the last audit.
 # State per session: `writes` (number of write calls so far) and `audited` (that number when the
-# audit script last ran). The Stop hook compares the two.
+# audit script last ran). The Stop hook compares the two. `built` holds the boards that build
+# receipts named, `touched` the shape ids that write calls named in their code.
 # shellcheck source-path=SCRIPTDIR
 . "$(dirname "$0")/lib.sh"
 pad_has_jq || exit 0
@@ -18,8 +19,15 @@ if pad_is_audit "$code"; then
     printf '%s' "$writes" >"$dir/audited"
 elif pad_is_write "$code"; then
   printf '%s' "$((writes + 1))" >"$dir/writes"
-  # Shape ids named in the write: the boards the stage-2 audit should look at.
-  { cat "$dir/touched" 2>/dev/null; printf '%s' "$code" | grep -Eo "$PAD_UUID_RE"; } | awk '!seen[$0]++' | tail -n 20 >"$dir/touched.tmp" &&
-    mv "$dir/touched.tmp" "$dir/touched"
+  # The boards the stage-2 audit should look at. A build receipt names them itself; without one,
+  # the shape ids in the code are the best guess.
+  boards=$(pad_receipt_boards "$(printf '%s' "$input" | jq -c '.tool_response // empty' 2>/dev/null)")
+  if [ -n "$boards" ]; then
+    { cat "$dir/built" 2>/dev/null; printf '%s\n' "$boards"; } | awk 'NF && !seen[$0]++' | tail -n 40 >"$dir/built.tmp" &&
+      mv "$dir/built.tmp" "$dir/built"
+  else
+    { cat "$dir/touched" 2>/dev/null; printf '%s' "$code" | grep -Eo "$PAD_UUID_RE"; } | awk '!seen[$0]++' | tail -n 20 >"$dir/touched.tmp" &&
+      mv "$dir/touched.tmp" "$dir/touched"
+  fi
 fi
 exit 0

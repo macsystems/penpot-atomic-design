@@ -25,7 +25,10 @@ A component can only be themed and customised through values bound to tokens. Bi
 token instead (shape.applyToken(token, [property]) or token.applyToShapes); find it with
 penpotUtils.findTokenByName. If no token fits, that is a decision for the user (new token or a
 deliberate exception), not a literal. For token foundations or a deliberate exception, add a
-comment '// atomic-ok: <reason>' to the code and send it again."
+comment '// atomic-ok: <reason>' to the code and send it again.
+
+Building boards, texts or copies? scripts/atomic-build.js takes token names instead of values
+and returns the boards to audit."
   exit 0
 fi
 
@@ -43,7 +46,13 @@ Before you write:
 2. Pre-flight, as a read-only call: search the library for a component that already does this
    (penpot.library.local.components, by name and path). Reuse or extend it instead of building a
    lookalike. A board you are about to clone or repeat is a component candidate.
-3. Then send this same call again; it will pass.
+3. Building from a design source (prototype, mockup, written spec)? Read
+   $root/skills/penpot-atomic-design/references/12-building-from-a-design-source.md first: map
+   every value of the source to a token, a type role, a component or a variant, and ask once
+   about whatever has no match, before anything is written.
+4. Build with $root/skills/penpot-atomic-design/scripts/atomic-build.js rather than typing style
+   values: it binds token names and returns the boards the call created.
+5. Then send this same call again; it will pass.
 
 After the writes, run the audit script on the boards you changed:
 $root/skills/penpot-atomic-design/scripts/atomic-audit.js"
