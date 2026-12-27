@@ -38,8 +38,10 @@ Most "the API is broken" moments are one of these:
   session id, and remember that the active page and the selection belong to that one tab.
 - **Writes only apply to the active page**, and the user can change the active page at any
   moment. Guard every write batch (see the loop).
-- **Plugin storage is per connection.** Helpers kept in `storage` disappear after a tab reload
-  or a file switch; define them again rather than assuming they exist.
+- **Plugin storage is per connection.** Helpers kept in `storage` disappear after a tab reload;
+  define them again rather than assuming they exist. They were seen to survive a switch to
+  another file in the same tab (2.20), so whatever is cached there — a token index, a list of
+  components — must be keyed by file.
 - **Large files are slow files.** Response time grows with page size; a file that holds the
   system *and* all screens is slower to load, save and script than the same content split into
   a library file and product files (`08`).
@@ -52,6 +54,12 @@ PLAN    → state what will be created, in what order, before creating it.
 WRITE   → small batches, one logical unit each.
 VERIFY  → structural read in a LATER call. Not an export — a read.
 ```
+
+**Write through the builder.** For boards, texts and copies, `scripts/atomic-build.js` is the
+WRITE step: it takes token names instead of values, binds them last, and returns a receipt with
+the boards the call created and the bindings a later call must confirm. API and loop are in
+`12`, section 7. Hand-written calls remain for what it does not cover — token foundations,
+variant containers, moving and repairing.
 
 **Batch size.** Roughly 5–10 shape operations per call, fewer once a page is busy: batches that
 were instant on an empty page take 30–45 s on a page with a dozen screens. Oversized batches
@@ -221,6 +229,9 @@ return { id: container.id, name: container.name, props: container.variants.prope
 
 ## 8. Recipe: bind tokens to shapes
 
+For shapes you are building, the builder (`12`, section 7) applies every rule below on its own.
+This recipe is for binding what already exists.
+
 ```javascript
 const token = penpotUtils.findTokenByName('color.action.primary');
 const shapes = penpotUtils.findShapes(s => s.name === 'background', board);  // your selection
@@ -251,10 +262,15 @@ return { bound: unbound.length };          // verify in the NEXT call
 
 ## 9. Recipe: audit for unbound values
 
-For a full structural audit of one board — duplicate structures, lookalikes of library
-components, unbound colours, missing annotations, depth, scaled copies — send
-`scripts/atomic-audit.js` as one call (see SKILL.md, "Before and after every write"). The
-snippets below are the narrower checks to run by hand.
+For a full audit of one board — duplicate structures, lookalikes of library components, unbound
+values, missing annotations, depth, what copies changed against their mains, content that
+overflows or is cut off — send `scripts/atomic-audit.js` as one call (see SKILL.md, "Before and
+after every write"). The snippets below are the narrower checks to run by hand.
+
+Auditing many boards, send the script's text once and run it per board from a loop inside one
+call, with a time budget (stop after about twenty seconds and continue in the next call): a call
+that computes for a minute starves the plugin's heartbeat and is reported as a suspended tab.
+The token definitions are read once and kept in `storage` for the boards that follow.
 
 The check that tells you whether the system is real:
 
@@ -364,6 +380,10 @@ Give a session these rules up front. Each one prevents a specific failure descri
 - Do not invent colours, fonts or weights that are not in the file — an invented value is a
   raw value with no token behind it.
 - Do not detach a component copy — the link to the main is the system.
+- Build boards, texts and copies with `scripts/atomic-build.js` and return its receipt — a typed
+  style value is a raw value, and a build without a receipt names no board to audit.
+- On a copy, change content only: text, visibility, a variant, the colour token of its surface.
+  Another size, role or spacing is a variant of the main (`12`, section 6).
 - Name components lowercase `category/component`; variant axes are properties, not names.
 - Return structured data in a stable order, without narration — it is easier to compare
   between runs.

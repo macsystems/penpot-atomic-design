@@ -2,7 +2,9 @@
 
 ## Contents
 
-The mistakes that cost the most (ten) · Penpot-specific traps · How the board audit judges structure · File audit checklist · Scoring
+The mistakes that cost the most (ten) · Penpot-specific traps · How the board audit judges
+structure · How the board audit judges copies · How the board audit judges geometry · File audit
+checklist · Scoring
 
 ## The mistakes that cost the most
 
@@ -115,6 +117,9 @@ These are behaviours, not opinions. Each one has cost somebody an afternoon.
 | Converting a used main component to grid | Existing copies lose their cell placement |
 | Switching a variant or swapping a component by script | Size, name and text/icon overrides of the copy were reset |
 | Accepting the library update banner | Takes every pending change, not only yours, and re-lays out screens |
+| Writing a font size, a type role or a spacing onto a copy | A library update was seen to re-apply the main's tokens and reset it; a variant switch survived |
+| Unequal padding sides on a flex board with padding type `simple` | The layout was seen to slip; set the padding type to `multiple` |
+| Caching lookups in plugin `storage` | It can outlive a switch to another file in the same tab; key the cache by file |
 | A token and partial opacity on the same fill and stroke | Not expressible; use shape opacity or two shapes |
 | Counting usage from an exported file | Exports may not carry component references; count instances in the live files |
 
@@ -151,6 +156,73 @@ flowchart TD
 Variants of one component count as the same building block, so a selected and an unselected
 tile still match. Before 1.2.1 every copy counted as an anonymous block, and any row of four
 copies looked like a navigation bar.
+
+## How the board audit judges copies
+
+A copy exists to carry content. `style-override` reports what else it changed, one finding per
+copy, compared with the shape Penpot links it to: the component's main for a copy on a screen,
+the nested copy inside the outer main for a copy nested in a copy. A copy nested directly in a
+main is compared with the main of its own component, so a raw icon colour inside a button main is
+found on the button's page.
+
+```mermaid
+flowchart TD
+  S["Shape in a copy"] --> Q1{"Differs from<br/>its main?"}
+  Q1 -- no --> N["No finding"]
+  Q1 -- yes --> Q2{"Text, visibility,<br/>swap, variant<br/>or size?"}
+  Q2 -- yes --> C["Content:<br/>no finding"]
+  Q2 -- no --> Q3{"Colour bound to<br/>another token?"}
+  Q3 -- yes --> X["Context colour:<br/>no finding"]
+  Q3 -- no --> Q4{"Stroke of a copy<br/>scaled as a whole?"}
+  Q4 -- "follows the scale" --> OK["No finding"]
+  Q4 -- "stayed as it was" --> U["unscaled-stroke"]
+  Q4 -- "anything else" --> O["style-override"]
+```
+
+| Copy | Against its main | Finding |
+| --- | --- | --- |
+| Button with the label "Save changes", stretched to the full width | text, size | none |
+| Icon on a filled button, stroke bound to `color.on-primary` instead of `color.on-surface` | another colour token | none — the colour of its surface |
+| Icon whose stroke was written again: same hex, no token | a binding dropped | `style-override` |
+| Card on the tablet screen, title at 43.2 px, type role gone | type role dropped, other size | `style-override` |
+| Row with a gap of 6 where the main binds `spacing.sm` | spacing | `style-override` |
+| 48 px icon placed at 20 px, stroke still 3 | scaled as a whole, stroke stayed | `unscaled-stroke` |
+| The same icon with a stroke of 1.25 | stroke follows the scale | none |
+| Icon nested in a button main, stroke colour raw | compared with the icon's own main | `style-override`, on the button's page |
+
+"Scaled as a whole" means both sides changed by the same factor. A copy that is only wider — a
+button filling its row — is stretched, not scaled, and its strokes are expected to stay.
+
+A binding counts even when the value still looks right: a stroke rewritten with the hex its token
+resolves to passes every visual check and breaks on the next theme switch. That is why the
+comparison is on bindings first and values second.
+
+## How the board audit judges geometry
+
+Three rules read from boxes what a screenshot review would find. They look inside copies, because
+a longer text in a copy is where a layout breaks.
+
+| Situation | Finding |
+| --- | --- |
+| Card header fixed at 45 px whose content needs 61 | `overflow` |
+| Row whose label is 28 px wider than the row | `overflow` |
+| Text in a fixed box that needs twice its height | `overflow` |
+| Content column that fills the screen height and holds more than fits | none — it scrolls |
+| `gallery-viewport`: a clipping row with cards beyond its edge | none — named as scrolling, with everything inside it |
+| Headline 40 % outside the screen that clips it | `clipped` |
+| Bottom bar placed entirely below the screen | `clipped`, once, not once per child |
+| Subtitle and legal note on top of each other | `text-overlap` |
+| Sheet title above a list row, the sheet's surface between them | none |
+
+- **Scrolling is the designed overflow.** A column that fills the height it is given and holds
+  more than fits is taken as a scrolling region; so is any board named after what it does
+  (`scroll`, `carousel`, `viewport`, `marquee`, `ticker`). A row is never assumed to scroll: name
+  it. A top-level screen whose own layout holds more than fits is reported once — make the board
+  as tall as its content, or give it a scrolling region.
+- **Paint order is not read.** Two texts count as overlapping unless something painted covers the
+  place where they meet and is not the ground both stand on. A surface laid next to its content
+  as a sibling therefore still separates a sheet from the list below it.
+- **Up to 4 px is slack.** Smaller differences are rounding and stale layout, not defects.
 
 ## File audit checklist
 
@@ -193,6 +265,8 @@ matrices, documentation and handoff need this list. Run top to bottom. Each sect
 - [ ] Every atom instance inside molecules and organisms is an instance, not a rebuild
 - [ ] Nothing is detached
 - [ ] Organisms contain no style overrides of their children
+- [ ] No copy on a screen changes style against its main; a colour through another token is the one exception
+- [ ] Nothing overflows its board, is cut off by it or lies on top of another text
 - [ ] Layout comes from flex/grid; no invisible spacer rectangles
 - [ ] Gaps and paddings are bound to spacing tokens; values off the scale are decided, not accidental
 - [ ] Text children of flex layouts hug their content

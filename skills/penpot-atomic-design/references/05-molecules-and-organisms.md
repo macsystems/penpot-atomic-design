@@ -110,7 +110,10 @@ knowing before they surprise you mid-build:
   tree, drops out of the layout flow, and siblings collapse — which looks like a broken
   layout rather than a refused edit. When something "disappears but the spacing is wrong",
   look for a hidden child.
-- **Text, colours and icon swaps are fair game.** Those are the overrides copies exist for.
+- **Text, visibility, icon swaps and the colour token of the surface are fair game.** Those are
+  the overrides copies exist for. A raw colour, another type role or font size, other spacing,
+  radius or opacity is not content: it belongs in a variant or a token of the main, and the
+  board audit reports it as `style-override` (`12`, section 6).
 - **Instances adopt new children from the main component, but not new sizes.** After a
   height or width change in the main, instances may need a nudge to recompute.
 - **Text inside a flex layout should hug its content.** A text child with fixed sizing keeps

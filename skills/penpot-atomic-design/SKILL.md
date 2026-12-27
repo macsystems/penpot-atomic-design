@@ -1,6 +1,6 @@
 ---
 name: penpot-atomic-design
-description: Structures a Penpot file as a working design system using Atomic Design — token sets and themes, page plan, naming, components, variants, shared libraries, annotations and handoff — and knows the Penpot behaviours that quietly turn a system back into a pile of boards. Use it whenever someone organises, audits, cleans up or migrates a Penpot file; asks where a component belongs or what to call it; builds a token hierarchy, light/dark themes or a type scale; turns loose boards into a library; splits a design-system file from product files; or changes any of this through the Penpot MCP server — load it before the first write through that server, even if nobody says "atomic design". Also use it when porting a Figma-shaped system into Penpot, because the two tools differ in more than vocabulary. For MCP connection setup or design-to-code export on their own, a general Penpot MCP skill fits better.
+description: Structures a Penpot file as a working design system using Atomic Design — token sets and themes, page plan, naming, components, variants, shared libraries, annotations and handoff — and knows the Penpot behaviours that quietly turn a system back into a pile of boards. Use it whenever someone organises, audits, cleans up or migrates a Penpot file; asks where a component belongs or what to call it; builds a token hierarchy, light/dark themes or a type scale; turns loose boards into a library; builds components or screens from a prototype, mockup or written spec; splits a design-system file from product files; or changes any of this through the Penpot MCP server — load it before the first write through that server, even if nobody says "atomic design". Also use it when porting a Figma-shaped system into Penpot, because the two tools differ in more than vocabulary. For MCP connection setup or design-to-code export on their own, a general Penpot MCP skill fits better.
 ---
 
 # Atomic Design in Penpot
@@ -17,10 +17,11 @@ the others.
 | Task | Path |
 | --- | --- |
 | **Build a new system** | Build order below → `03` tokens → `01` pages → `04` atoms → `05` → `06` → `07`. Use the build checklist. |
+| **Build from a design source** (prototype, mockup, written spec) | `12`: map every value to a token, a type role, a component or a variant; ask once about what has no match; build with `scripts/atomic-build.js`; finish on its six checks. |
 | **Audit an existing file** | File audit: inventory first (`09`, recipe "inventory"), then the checklist in `10`; for its token and component rows, board-audit every top-level board (stage 3 below). Report by section, worst first. |
 | **Migrate or restructure** (Figma import, name-encoded states, page split) | `06` migration, then `11` before touching any main component that already has copies. |
 | **Answer a single question** | The "Which reference to read" table at the end. |
-| **Any write through MCP** | "Before and after every write" below, `09` before the first call, and `11` before any structural edit. |
+| **Any write through MCP** | "Before and after every write" below, `09` before the first call, `11` before any structural edit, and `scripts/atomic-build.js` for whatever gets built. |
 
 For a build or a migration, copy this checklist into your working notes and tick it off; each
 step only references the steps above it:
@@ -68,11 +69,18 @@ token fits, ask — new token or deliberate exception — instead of typing the 
 builds the token foundation itself, or makes a deliberate exception, says so in a
 `// atomic-ok: <reason>` comment.
 
+`scripts/atomic-build.js` does the binding for you. Sent once, it installs `storage.atomicBuild`:
+builders for boards, texts and copies that take token names instead of values, bind them last and
+once per token, and end each call in a receipt naming the boards it created and the bindings a
+later call must confirm (`12`, section 7). A copy placed on a screen carries content — its text,
+which layers show, a variant, the colour token of its surface — and no style of its own
+(`12`, section 6).
+
 **Two audits.** Both only read and report; fixing is a separate, asked-for step.
 
 | Term | What | Scope | Covers |
 | --- | --- | --- | --- |
-| **Board audit** | `scripts/atomic-audit.js`, one MCP call per board | one board or variant container | the rule table below: token bindings, themes, duplicates, annotations, depth |
+| **Board audit** | `scripts/atomic-audit.js`, one MCP call per board | one board or variant container | the rule table below: token bindings, themes, duplicates, annotations, depth, what copies changed against their mains, content that overflows or is cut |
 | **File audit** | the checklist in `10`, worked through by reading | the whole file | everything, including what no script sees: page plan, archive, naming vocabulary, variant matrix, handoff, published library |
 
 Stage 3 below runs the board audit on every top-level board — that is still a board audit,
@@ -94,11 +102,18 @@ or variant container, with `SCOPE_ID` set to its id. It reads only, and reports 
 | `primitive-binding` | A colour bound straight to a base/primitive set; it will not follow a theme switch |
 | `no-annotation` | A main component without an annotation |
 | `deep-nesting` | More than four levels below a main component |
-| `scaled-copy` | A resized copy whose content stayed at the main's size |
+| `scaled-copy`, `unscaled-stroke` | A copy scaled as a whole whose content, or whose stroke width, stayed at the main's size |
+| `style-override` | A copy that changed style against its main: a raw colour, a binding the main has and the copy lost, another type role or font size, other spacing, radius, opacity or stroke width. Text, visibility, a swapped or switched nested copy, its size and another colour token are content and pass (`10`) |
+| `overflow` | A flex board whose content does not fit it, or a text that needs more room than its fixed box |
+| `clipped` | A text cut off by the board that clips it, or any shape lying entirely outside that board |
+| `text-overlap` | Two visible texts on top of each other, with nothing painted between them |
 
-Copies are skipped for value checks — they inherit from their main, so audit the main. Fix
-what your change caused; list what predates it for the user rather than fixing it unasked.
-Close with a structural read-back in a later call.
+The `raw-*` checks skip copies — those values come from the main, so audit the main. What a copy
+itself changed is `style-override`, and the three geometry rules look inside copies too, because
+a longer text in a copy is where a layout breaks. Scrolling content is skipped: a column that
+fills its height, or a board named `scroll`, `carousel` or `viewport`. Fix what your change
+caused; list what predates it for the user rather than fixing it unasked. Close with a structural
+read-back in a later call.
 
 **When to audit — three stages, because Penpot is slow:**
 
@@ -113,7 +128,9 @@ Ask the user before stage 3; it can take minutes on a large file.
 When the plugin's hooks are active (Claude Code), they run this loop on their own: stage 1
 refuses a write call with unbound literals, the first write of a session is refused until the
 skill is loaded, stage 2 is requested before the agent finishes, and stage 3 is offered to the
-user once per session.
+user once per session. Stage 1 reads only the code of the call, so it sees nothing of a build
+that runs stored or loaded code; stage 2 therefore takes the boards to audit from the build
+receipts, and the audit of those boards is the check that counts.
 
 ## Version baseline
 
@@ -217,7 +234,8 @@ Each rule exists because breaking it creates a second source of truth that nobod
    quietly becomes a folder of pictures. If an atom does not fit, the atom needs a variant —
    or the difference belongs in a token.
 3. **Organisms define layout, never style.** If a button must look different inside a navbar,
-   that is a new variant of the button, not an override in the navbar.
+   that is a new variant of the button, not an override in the navbar. The same holds for every
+   copy on a screen: it carries content, and a library update can undo the style written on it.
 4. **Depth of 3–4 nesting levels, maximum.** Deeper trees are slow to render, painful to
    override and unreadable in the Layers panel.
 5. **Layout comes from flex/grid**, never from invisible rectangles or manual coordinates.
@@ -255,6 +273,7 @@ audit, not a substitute for it:
 | How do I do all this through an MCP agent? | `references/09-agent-recipes.md` |
 | Why did that not work / is this file healthy? | `references/10-pitfalls-and-audit.md` |
 | What happens to copies when I change a main component? | `references/11-changing-a-live-system.md` |
+| How do I turn a prototype, mockup or spec into components and screens? | `references/12-building-from-a-design-source.md` |
 
 The MCP tools referred to are `penpot:execute_code` (runs plugin-API JavaScript in the open
 file), `penpot:export_shape` and `penpot:high_level_overview`. Connection setup is out of scope

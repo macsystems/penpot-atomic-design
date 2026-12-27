@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: maps-design-source-before-building
+expected_outcome: |
+  Before any write, maps the values and elements of the prototype to tokens, typography roles, existing components and variants, and puts everything without an exact match into one question (nearest token, new token or variant, or deliberate exception); expresses the tablet difference as a variant or layout bound to tokens instead of scaling copies or writing sizes onto them; names what the source does not show, such as light mode; builds from token names and copies and closes with confirmed bindings and a board audit of the built boards.
