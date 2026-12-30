@@ -54,9 +54,9 @@ describe; with one, the agent can read the file and run the checks below itself.
    | Main components on the wrong pages, no page plan | Structure | Page plan; move mains by cut and paste | `01`, `09` §11 |
    | System and product designs in one file | No reusable library | Split and publish a library; back up with libraries | `08` |
    | `style-override`, `unscaled-stroke` | Copies carry style of their own: a raw colour, a lost binding, another size or spacing | Move the difference into a variant or a token of the main | `10`, `12` §6 |
-| `overflow`, `clipped`, `text-overlap` | Content does not fit its board, is cut off or lies on other text | Sizing: hug or fill instead of fixed; name what is meant to scroll | `05`, `10` |
-| A prototype, mockup or spec to build | The values are not the system's yet | Map them first, ask once, build with the builder | `12` |
-| `no-annotation` | Works, but will be misused | Annotations, starting with the most used | `07` |
+   | `overflow`, `clipped`, `text-overlap` | Content does not fit its board, is cut off or lies on other text | Sizing: hug or fill instead of fixed; name what is meant to scroll | `05`, `10` |
+   | A prototype, mockup or spec to build | The values are not the system's yet | Map them first, ask once, build with the builder | `12` |
+   | `no-annotation` | Works, but will be misused | Annotations, starting with the most used | `07` |
    | Quick check and board audits clean | Probably healthy | File audit to confirm | `10` |
 
    Before any change to a library whose components already have copies, read `11` and set a
